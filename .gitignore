@@ -1,0 +1,13 @@
+# Claves y variables de entorno
+.env
+.env.*
+!.env.example
+
+# Dependencias y builds
+node_modules/
+dist/
+build/
+
+# Sistema
+.DS_Store
+Thumbs.db
