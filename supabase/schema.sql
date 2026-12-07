@@ -159,3 +159,9 @@ begin
     execute format('create policy "edicion" on %I for all to authenticated using (true) with check (true)', t);
   end loop;
 end $$;
+
+-- Permisos de la API (los proyectos nuevos de Supabase no los dan solos)
+grant select on jugador, partido, entrenamiento, tarea, juega, tiene, wellness_pre, rpe,
+                datos_fisicos, wellness_diario, carga_ua to anon, authenticated;
+grant insert, update, delete on jugador, partido, entrenamiento, tarea, juega, tiene,
+                wellness_pre, rpe, datos_fisicos, wellness_diario to authenticated;
