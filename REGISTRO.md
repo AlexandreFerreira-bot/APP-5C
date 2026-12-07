@@ -7,10 +7,10 @@
 - [x] Modelo E-C en JSON (`modelo/modelo-ec.json`).
 
 ## Pendiente
-- [ ] Crear el proyecto en Supabase y ejecutar `schema.sql` y `seed.sql`.
-- [ ] Poner la Project URL y la clave anon en `index.html`.
+- [x] Proyecto Supabase "APP 5C": tablas antiguas guardadas como *_v1, esquema y datos ficticios cargados.
+- [x] App conectada a Supabase (clave publishable).
 - [ ] Crear el usuario entrenador (Authentication → Users).
-- [ ] Hacer el repositorio público y activar GitHub Pages.
+- [x] Repositorio público y GitHub Pages activo.
 - [ ] Poner la URL de la app en la ficha del grupo en Gestión Académica.
 - [ ] Adaptar el JSON al formato exacto del "Editor E-R" del profesor.
 - URL de la app: https://alexandreferreira-bot.github.io/APP-5C/
