@@ -13,3 +13,4 @@
 - [ ] Hacer el repositorio público y activar GitHub Pages.
 - [ ] Poner la URL de la app en la ficha del grupo en Gestión Académica.
 - [ ] Adaptar el JSON al formato exacto del "Editor E-R" del profesor.
+- URL de la app: https://alexandreferreira-bot.github.io/APP-5C/
