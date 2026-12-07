@@ -81,15 +81,20 @@
 const SUPABASE_URL = "https://pzhaxkyuohepxipoibhg.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_adl28vKc5gPy6XjhX3h6gA_wn5LtQYV";
 
-/* ---------- Escalas ---------- */
-// Wellness 1-5: en cansancio, dolor, fatiga y estrés 1 = muy bien, 5 = muy mal.
-// En calidad de sueño y estado de ánimo 5 = muy bien.
-const POSICIONES = ["portero","cierre","ala","pivot","universal"];
+/* ---------- Escalas (las mismas que la app original) ----------
+   Wellness pre:  cansancio 1 nada – 10 agotado · dolor 1 mucho – 5 nada · fatiga 1 muy cansado – 5 fresco
+   Wellness diario (1-5): 5 = mejor estado en todos (fatiga, sueño, dolor, estrés, ánimo)
+   RPE 1-10 tras la sesión. Carga UA = RPE × minutos. */
+const POSICIONES = ["Portero","Cierre","Ala-cierre","Ala","Ala-pívot","Pívot"];
+const JORNADAS = 26;
+// Bienestar 0-100 (100 = perfecto)
+const bienPre = w => w ? Math.round(((10 - w.cansancio) / 9 + (w.dolor_muscular - 1) / 4 + (w.fatiga - 1) / 4) / 3 * 100) : null;
+const bienDia = w => w ? Math.round(((w.fatiga + w.calidad_sueno + w.dolor_muscular + w.estres + w.estado_animo) - 5) / 20 * 100) : null;
 
 /* ---------- Estado ---------- */
 let sb = null, user = null, tab = "planificar", chart = null;
 const D = {}; // datos cargados
-const TABLAS = ["jugador","partido","entrenamiento","tarea","juega","tiene","wellness_pre","rpe","datos_fisicos","wellness_diario"];
+const TABLAS = ["jugador","partido","entrenamiento","tarea","juega","tiene","wellness_pre","rpe","datos_fisicos","wellness_diario","clasificacion"];
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -107,9 +112,21 @@ async function init(){
   sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   const { data } = await sb.auth.getSession();
   user = data.session?.user ?? null;
-  sb.auth.onAuthStateChange((_e, s) => { user = s?.user ?? null; pintarUsuario(); render(); });
-  pintarUsuario(); pintarTabs();
-  await cargar(); render();
+  sb.auth.onAuthStateChange(async (_e, s) => {
+    const antes = user?.id; user = s?.user ?? null; pintarUsuario();
+    if ((user?.id) !== antes) { if (user) await cargar(); render(); }
+  });
+  pintarUsuario();
+  if (user) await cargar();
+  render();
+}
+// Sin sesión no se ve ningún dato (son datos reales de menores)
+function vLogin(){
+  $("#tabs").innerHTML = "";
+  $("#app").innerHTML = `<div class="card" style="max-width:420px;margin:40px auto;text-align:center">
+    <h2>🔒 Acceso solo para el cuerpo técnico</h2>
+    <p class="muted">Los datos de los jugadores son privados. Inicia sesión para verlos.</p>
+    <button class="btn acc" onclick="loginDlg.showModal()">Entrar</button></div>`;
 }
 
 async function cargar(){
@@ -122,7 +139,7 @@ async function cargar(){
 function pintarUsuario(){
   $("#userBox").innerHTML = user
     ? `<span>${esc(user.email)}</span><button class="btn small ghost" onclick="sb.auth.signOut()">Salir</button>`
-    : `<span>Modo consulta</span><button class="btn small acc" onclick="loginDlg.showModal()">Entrar</button>`;
+    : `<button class="btn small acc" onclick="loginDlg.showModal()">Entrar</button>`;
 }
 async function doLogin(){
   const { error } = await sb.auth.signInWithPassword({ email: $("#lgMail").value.trim(), password: $("#lgPass").value });
@@ -133,7 +150,7 @@ const puedeEditar = () => !!user;
 const candado = () => puedeEditar() ? "" : `<p class="muted">🔒 Inicia sesión (botón <b>Entrar</b>) para guardar cambios.</p>`;
 
 /* ---------- Pestañas ---------- */
-const TABS = [["planificar","Planificar"],["sesiones","Partidos y entrenos"],["registrar","Registrar sesión"],["diario","Wellness diario"],["jugadores","Jugadores"]];
+const TABS = [["planificar","Planificar"],["liga","Liga y clasificación"],["sesiones","Partidos y entrenos"],["registrar","Registrar sesión"],["diario","Wellness diario"],["jugadores","Jugadores"]];
 function pintarTabs(){
   $("#tabs").innerHTML = TABS.map(([k,t]) => `<button class="${k===tab?"on":""}" onclick="irA('${k}')">${t}</button>`).join("");
 }
@@ -141,7 +158,9 @@ function irA(k){ tab = k; pintarTabs(); render(); }
 function render(){
   if (!sb) return;
   if (chart) { chart.destroy(); chart = null; }
-  ({planificar:vPlanificar, sesiones:vSesiones, registrar:vRegistrar, diario:vDiario, jugadores:vJugadores})[tab]();
+  if (!user) return vLogin();
+  pintarTabs();
+  ({planificar:vPlanificar, liga:vLiga, sesiones:vSesiones, registrar:vRegistrar, diario:vDiario, jugadores:vJugadores})[tab]();
 }
 
 /* ---------- Utilidades de sesiones ---------- */
@@ -162,11 +181,12 @@ function cargas(jid){
     return d ? { fecha: fechaDe(r), ua: r.esfuerzo_percibido * d.minutos, tipo: r.partido_id ? "p" : "e" } : null;
   }).filter(Boolean).sort((a,b) => a.fecha.localeCompare(b.fecha));
 }
-const pill = (v, malo) => { // malo: true si un valor alto es malo
-  if (v == null) return `<span class="pill x">–</span>`;
-  const s = malo ? v : 6 - v;
-  return `<span class="pill ${s<=2.4?"g":s<=3.4?"y":"r"}">${(+v).toFixed(1).replace(".0","")}</span>`;
-};
+const pill = v => v == null ? `<span class="pill x">–</span>`
+  : `<span class="pill ${v>=70?"g":v>=50?"y":"r"}">${v}%</span>`;
+// Último partido ya jugado (con resultado o con datos)
+const ultimoJugado = () => [...D.partido]
+  .filter(p => p.goles_a_favor != null || D.datos_fisicos.some(d => d.partido_id === p.id))
+  .sort((a,b) => b.fecha.localeCompare(a.fecha))[0];
 
 /* =====================================================================
    PLANIFICAR — disponibilidad (de más a menos) + evolución de carga UA
@@ -176,14 +196,13 @@ function vPlanificar(){
     const wp = ultimo(D.wellness_pre.filter(r => r.jugador_id===j.id));
     const wd = ultimo(D.wellness_diario.filter(r => r.jugador_id===j.id), "fecha");
     const rp = ultimo(D.rpe.filter(r => r.jugador_id===j.id));
-    const ultP = [...D.partido].sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];
-    const minP = ultP ? D.datos_fisicos.find(d => d.jugador_id===j.id && d.partido_id===ultP.id)?.minutos : null;
+    const ultP = ultimoJugado();
+    const minP = ultP ? (D.datos_fisicos.find(d => d.jugador_id===j.id && d.partido_id===ultP.id)?.minutos ?? 0) : null;
     const cs = cargas(j.id), ultUA = cs.at(-1)?.ua;
-    const wpM = wp ? (wp.cansancio + wp.dolor_muscular + wp.fatiga) / 3 : null;
-    const wdM = wd ? (wd.fatiga + wd.dolor_muscular + wd.estres + (6-wd.calidad_sueno) + (6-wd.estado_animo)) / 5 : null;
-    // Disponibilidad 0-100: mejor wellness = más disponible
+    const wpM = bienPre(wp), wdM = bienDia(wd);
+    // Disponibilidad 0-100: media del bienestar de los dos wellness
     const parts = [wpM, wdM].filter(v => v != null);
-    const disp = parts.length ? Math.round(100 - (parts.reduce((a,b)=>a+b,0)/parts.length - 1) * 25) : null;
+    const disp = parts.length ? Math.round(parts.reduce((a,b)=>a+b,0) / parts.length) : null;
     return { j, wpM, wdM, rpe: rp?.esfuerzo_percibido, minP, ultUA, disp };
   }).sort((a,b) => (b.disp ?? -1) - (a.disp ?? -1));
 
@@ -194,11 +213,12 @@ function vPlanificar(){
           <th class="n">RPE último</th><th class="n">Min. último partido</th><th class="n">Carga UA última</th></tr>
       ${filas.map(f => `<tr>
         <td><b>${f.j.dorsal ?? ""}</b> ${esc(nombre(f.j))} <span class="muted">${esc(f.j.posicion||"")}</span></td>
-        <td class="n">${f.disp==null?"–":`<span class="pill ${f.disp>=70?"g":f.disp>=50?"y":"r"}">${f.disp}%</span>`}</td>
-        <td class="n">${pill(f.wpM,true)}</td><td class="n">${pill(f.wdM,true)}</td>
+        <td class="n">${pill(f.disp)}</td>
+        <td class="n">${pill(f.wpM)}</td><td class="n">${pill(f.wdM)}</td>
         <td class="n">${f.rpe ?? "–"}</td><td class="n">${f.minP ?? "–"}</td><td class="n"><b>${f.ultUA ?? "–"}</b></td></tr>`).join("")}
     </table></div>
-    <p class="muted">Wellness: media 1-5 (verde = bien, rojo = mal). Carga UA = RPE × minutos de la sesión.</p>
+    <p class="muted">Wellness en % de bienestar (verde ≥ 70 %, amarillo ≥ 50 %, rojo &lt; 50 %). Disponibilidad = media de los dos wellness.
+      Minutos del último partido jugado${ultimoJugado() ? ` (J${ultimoJugado().jornada ?? "?"} vs ${esc(ultimoJugado().rival)})` : ""}. Carga UA = RPE × minutos.</p>
   </div>
   <div class="card"><h2>Evolución de la carga UA</h2>
     <div class="row" style="margin-bottom:10px"><label>Ver<select id="uaSel" onchange="pintarUA()">
@@ -229,19 +249,12 @@ function pintarUA(){
 function vSesiones(){
   const ed = puedeEditar() ? "" : "disabled";
   $("#app").innerHTML = `${candado()}
-  <div class="grid2">
-    <div class="card"><h2>Nuevo partido</h2>
-      <div class="row">
-        <label>Fecha<input type="date" id="pF"></label><label>Hora<input type="time" id="pH"></label>
-        <label>Rival<input id="pR"></label><label>Lugar<input id="pL" value="Novo Mesoiro"></label>
-        <label>Condición<select id="pC"><option>local</option><option>visitante</option></select></label>
-        <label>GF<input type="number" id="pGF" min="0"></label><label>GC<input type="number" id="pGC" min="0"></label>
-        <button class="btn" ${ed} onclick="nuevoPartido()">Guardar</button>
-      </div></div>
+  <p class="muted">Los partidos de liga (jornadas 1-26) se crean y editan en la pestaña <b>Liga y clasificación</b>.</p>
+  <div>
     <div class="card"><h2>Nuevo entrenamiento</h2>
       <div class="row">
         <label>Fecha<input type="date" id="eF"></label><label>Hora<input type="time" id="eH"></label>
-        <label>Lugar<input id="eL" value="Novo Mesoiro"></label><label>Objetivo<input id="eO"></label>
+        <label>Lugar<input id="eL" value="Barrio de las Flores"></label><label>Objetivo<input id="eO"></label>
         <button class="btn" ${ed} onclick="nuevoEntreno()">Guardar</button>
       </div></div>
   </div>
@@ -249,10 +262,10 @@ function vSesiones(){
     <tr><th>Fecha</th><th>Tipo</th><th>Detalle</th><th>Lugar</th><th>Tareas / Resultado</th><th></th></tr>
     ${sesiones().map(s => {
       if (s.tipo === "p") { const p = D.partido.find(x=>x.id===s.id);
-        return `<tr><td>${fmtF(p.fecha)} ${p.hora?.slice(0,5)||""}</td><td><span class="tag p">Partido</span></td>
+        return `<tr><td>${fmtF(p.fecha)} ${p.hora?.slice(0,5)||""}</td><td><span class="tag p">J${p.jornada ?? "?"}</span></td>
           <td>vs ${esc(p.rival)} <span class="muted">(${esc(p.condicion||"")})</span></td><td>${esc(p.lugar||"")}</td>
           <td><b>${p.goles_a_favor ?? "-"} – ${p.goles_en_contra ?? "-"}</b></td>
-          <td><button class="btn small ghost" ${ed} onclick="borrar('partido',${p.id})">Borrar</button></td></tr>`; }
+          <td><button class="btn small ghost" onclick="irA('liga')">Editar</button></td></tr>`; }
       const e = D.entrenamiento.find(x=>x.id===s.id);
       const ts = D.tiene.filter(t=>t.entrenamiento_id===e.id).sort((a,b)=>a.orden-b.orden).map(t=>D.tarea.find(x=>x.id===t.tarea_id)).filter(Boolean);
       return `<tr><td>${fmtF(e.fecha)} ${e.hora?.slice(0,5)||""}</td><td><span class="tag">Entreno</span></td>
@@ -281,11 +294,6 @@ async function guardar(promesa, ok){
   if (error) { console.error(error); return toast("No se pudo guardar: " + error.message); }
   toast(ok || "Guardado"); await cargar(); render();
 }
-function nuevoPartido(){
-  if (!$("#pF").value || !$("#pR").value.trim()) return toast("Fecha y rival son obligatorios");
-  guardar(sb.from("partido").insert({ fecha:$("#pF").value, hora:$("#pH").value||null, rival:$("#pR").value.trim(), lugar:$("#pL").value||null,
-    condicion:$("#pC").value, goles_a_favor:num("#pGF"), goles_en_contra:num("#pGC") }), "Partido guardado");
-}
 function nuevoEntreno(){
   if (!$("#eF").value) return toast("La fecha es obligatoria");
   guardar(sb.from("entrenamiento").insert({ fecha:$("#eF").value, hora:$("#eH").value||null, lugar:$("#eL").value||null, objetivo:$("#eO").value||null }), "Entreno guardado");
@@ -305,12 +313,99 @@ function borrar(tabla, id){
 }
 
 /* =====================================================================
+   LIGA — 26 jornadas con resultado editable + clasificación editable
+   ===================================================================== */
+const NUESTRO = () => D.clasificacion.find(c => c.es_nuestro)?.equipo || "5 CORUÑA";
+function vLiga(){
+  const equipos = D.clasificacion.filter(c => !c.es_nuestro).map(c => c.equipo).sort();
+  const cla = [...D.clasificacion].sort((a,b) => b.puntos-a.puntos || ((b.gf??0)-(b.gc??0)) - ((a.gf??0)-(a.gc??0)) || a.equipo.localeCompare(b.equipo));
+  const jornadas = Array.from({length: JORNADAS}, (_, i) => i + 1);
+  const nm = v => v ?? "";
+  $("#app").innerHTML = `
+  <div class="card"><h2>Clasificación</h2>
+    <div class="scroll"><table id="claT">
+      <tr><th class="n">#</th><th>Equipo</th><th class="n">Pts</th><th class="n">PJ</th><th class="n">PG</th><th class="n">PE</th><th class="n">PP</th><th class="n">GF</th><th class="n">GC</th><th class="n">DG</th><th></th></tr>
+      ${cla.map((c,i) => `<tr data-id="${c.id}" style="${c.es_nuestro?"background:#fff4e5;font-weight:600":""}">
+        <td class="n">${i+1}</td><td><input data-c="equipo" value="${esc(c.equipo)}" style="width:100%;min-width:220px"></td>
+        ${["puntos","pj","pg","pe","pp","gf","gc"].map(k => `<td class="n"><input type="number" min="0" data-c="${k}" value="${nm(c[k])}"></td>`).join("")}
+        <td class="n">${c.gf!=null && c.gc!=null ? c.gf-c.gc : "–"}</td>
+        <td><button class="btn small ghost" onclick="borrarEquipo(${c.id})">✕</button></td></tr>`).join("")}
+    </table></div>
+    <p class="row" style="margin-bottom:0">
+      <button class="btn acc" onclick="guardarClasificacion()">Guardar clasificación</button>
+      <button class="btn ghost" onclick="recalcularNuestro()">Actualizar nuestra fila con nuestros resultados</button>
+      <button class="btn ghost" onclick="nuevoEquipo()">+ Añadir equipo</button></p>
+    <p class="muted">Cambia cualquier número y pulsa <b>Guardar clasificación</b>; la tabla se reordena sola por puntos y diferencia de goles.
+      "Actualizar nuestra fila" calcula PJ, PG, PE, PP, GF, GC y puntos del ${esc(NUESTRO())} con los resultados de abajo.</p>
+  </div>
+  <div class="card"><h2>Jornadas (${JORNADAS})</h2>
+    <datalist id="eqL">${equipos.map(e => `<option value="${esc(e)}">`).join("")}</datalist>
+    <div class="scroll"><table>
+      <tr><th class="n">J</th><th>Fecha</th><th>Hora</th><th>Rival</th><th>Campo</th><th class="n">GF</th><th class="n">GC</th><th class="n"></th><th></th></tr>
+      ${jornadas.map(n => { const p = D.partido.find(x => x.jornada === n) || {};
+        const res = p.goles_a_favor!=null && p.goles_en_contra!=null ? (p.goles_a_favor>p.goles_en_contra?"g":p.goles_a_favor<p.goles_en_contra?"r":"y") : "x";
+        return `<tr data-j="${n}" data-id="${p.id ?? ""}">
+          <td class="n"><b>${n}</b></td>
+          <td><input type="date" data-c="fecha" value="${nm(p.fecha)}"></td>
+          <td><input type="time" data-c="hora" value="${nm(p.hora?.slice(0,5))}"></td>
+          <td><input list="eqL" data-c="rival" value="${esc(p.rival)}" placeholder="Descanso / sin fijar" style="min-width:220px"></td>
+          <td><select data-c="condicion"><option value="local" ${p.condicion==="local"?"selected":""}>Local</option><option value="visitante" ${p.condicion==="visitante"?"selected":""}>Visitante</option></select></td>
+          <td class="n"><input type="number" min="0" data-c="goles_a_favor" value="${nm(p.goles_a_favor)}"></td>
+          <td class="n"><input type="number" min="0" data-c="goles_en_contra" value="${nm(p.goles_en_contra)}"></td>
+          <td class="n"><span class="pill ${res}">${{g:"V",r:"D",y:"E",x:"–"}[res]}</span></td>
+          <td><button class="btn small" onclick="guardarJornada(${n})">Guardar</button>
+              ${p.id ? `<button class="btn small ghost" onclick="irRegistrar(${p.id})">Goles y datos</button>` : ""}</td></tr>`; }).join("")}
+    </table></div>
+    <p class="muted">Rellena GF y GC cuando termine el partido y pulsa <b>Guardar</b>. Los goles, asistencias y tarjetas de cada jugador se ponen en <b>Goles y datos</b>.</p>
+  </div>`;
+}
+const valFila = tr => Object.fromEntries([...tr.querySelectorAll("[data-c]")].map(i => [i.dataset.c, i.type==="number" ? (i.value===""?null:+i.value) : (i.value.trim()||null)]));
+async function guardarJornada(n){
+  const tr = document.querySelector(`tr[data-j="${n}"]`), v = valFila(tr), id = +tr.dataset.id || null;
+  if (!v.rival || !v.fecha) {
+    if (id && confirm(`¿Quitar el partido de la jornada ${n}? Se borrarán también sus datos.`)) return guardar(sb.from("partido").delete().eq("id", id), "Jornada vaciada");
+    return toast("Pon al menos la fecha y el rival");
+  }
+  v.lugar = v.condicion === "local" ? "Novo Mesoiro" : (D.partido.find(p=>p.id===id)?.lugar ?? null);
+  guardar(id ? sb.from("partido").update(v).eq("id", id) : sb.from("partido").insert({ ...v, jornada: n }), `Jornada ${n} guardada`);
+}
+function irRegistrar(pid){ sesSel = "p" + pid; irA("registrar"); }
+async function guardarClasificacion(){
+  for (const tr of document.querySelectorAll("#claT tr[data-id]")) {
+    const v = valFila(tr);
+    if (!v.equipo) return toast("Hay un equipo sin nombre");
+    ["puntos","pj","pg","pe","pp"].forEach(k => v[k] ??= 0);
+    const { error } = await sb.from("clasificacion").update(v).eq("id", +tr.dataset.id);
+    if (error) return toast("No se pudo guardar: " + error.message);
+  }
+  toast("Clasificación guardada"); await cargar(); render();
+}
+function nuevoEquipo(){
+  const n = prompt("Nombre del equipo"); if (!n?.trim()) return;
+  guardar(sb.from("clasificacion").insert({ equipo: n.trim() }), "Equipo añadido");
+}
+function borrarEquipo(id){
+  if (!confirm("¿Quitar este equipo de la clasificación?")) return;
+  guardar(sb.from("clasificacion").delete().eq("id", id), "Equipo quitado");
+}
+function recalcularNuestro(){
+  const nos = D.clasificacion.find(c => c.es_nuestro); if (!nos) return toast("No hay fila marcada como nuestra");
+  const jug = D.partido.filter(p => p.goles_a_favor!=null && p.goles_en_contra!=null);
+  const pg = jug.filter(p => p.goles_a_favor > p.goles_en_contra).length, pe = jug.filter(p => p.goles_a_favor === p.goles_en_contra).length;
+  const v = { pj: jug.length, pg, pe, pp: jug.length - pg - pe, puntos: pg*3 + pe,
+              gf: jug.reduce((a,p)=>a+p.goles_a_favor,0), gc: jug.reduce((a,p)=>a+p.goles_en_contra,0) };
+  if (!confirm(`${nos.equipo}: ${v.pj} PJ, ${v.pg} PG, ${v.pe} PE, ${v.pp} PP, ${v.gf}-${v.gc}, ${v.puntos} puntos. ¿Guardar?`)) return;
+  guardar(sb.from("clasificacion").update(v).eq("id", nos.id), "Nuestra fila actualizada");
+}
+
+/* =====================================================================
    REGISTRAR SESIÓN — wellness pre, RPE, datos físicos y estadísticas
    ===================================================================== */
 let sesSel = null;
 function vRegistrar(){
   const ss = sesiones();
-  if (!sesSel && ss.length) sesSel = ss[0].tipo + ss[0].id;
+  const hoy = new Date().toISOString().slice(0,10);
+  if (!sesSel && ss.length) { const s0 = ss.find(s => s.fecha <= hoy) || ss[0]; sesSel = s0.tipo + s0.id; }
   const tipo = sesSel?.[0], sid = +sesSel?.slice(1), col = colSesion(tipo);
   const de = (lista, jid) => lista.find(r => r.jugador_id===jid && r[col]===sid) || {};
   const v = x => x ?? "";
@@ -318,18 +413,18 @@ function vRegistrar(){
   $("#app").innerHTML = `${candado()}
   <div class="card"><div class="row">
     <label>Sesión<select onchange="sesSel=this.value;render()">
-      ${ss.map(s=>`<option value="${s.tipo}${s.id}" ${sesSel===s.tipo+s.id?"selected":""}>${fmtF(s.fecha)} · ${s.tipo==="p"?"Partido":"Entreno"} · ${esc(s.txt)}</option>`).join("")}
+      ${ss.map(s=>`<option value="${s.tipo}${s.id}" ${sesSel===s.tipo+s.id?"selected":""}>${fmtF(s.fecha)} · ${s.tipo==="p"?"Partido J"+(D.partido.find(x=>x.id===s.id)?.jornada??"?"):"Entreno"} · ${esc(s.txt)}</option>`).join("")}
     </select></label>
     <button class="btn acc" ${puedeEditar()?"":"disabled"} onclick="guardarSesion()">Guardar todo</button>
   </div>
-  <p class="muted">Deja en blanco a quien no participó. Wellness pre 1-5 (1 = muy bien) · RPE 1-10 tras la sesión.</p></div>
+  <p class="muted">Deja en blanco a quien no participó. Wellness pre: cansancio 1 nada – 10 agotado · dolor 1 mucho – 5 nada · fatiga 1 muy cansado – 5 fresco. RPE 1-10 tras la sesión.</p></div>
   ${!sesSel ? "" : `<div class="card scroll"><table>
     <tr><th>Jugador</th><th class="n">Cansancio</th><th class="n">Dolor</th><th class="n">Fatiga</th><th class="n">RPE</th>
         <th class="n">Minutos</th><th class="n">Sprints</th><th class="n">UA</th>
         ${tipo==="p" ? `<th class="n">Goles</th><th class="n">Asist.</th><th class="n">T. am.</th><th class="n">T. roja</th>` : ""}</tr>
     ${D.jugador.map(j => { const w=de(D.wellness_pre,j.id), r=de(D.rpe,j.id), d=de(D.datos_fisicos,j.id), g=tipo==="p"?(D.juega.find(x=>x.jugador_id===j.id&&x.partido_id===sid)||{}):{};
       return `<tr><td><b>${j.dorsal??""}</b> ${esc(nombre(j))}</td>
-        <td class="n">${inp("cansancio",j.id,w.cansancio,1,5)}</td><td class="n">${inp("dolor_muscular",j.id,w.dolor_muscular,1,5)}</td>
+        <td class="n">${inp("cansancio",j.id,w.cansancio,1,10)}</td><td class="n">${inp("dolor_muscular",j.id,w.dolor_muscular,1,5)}</td>
         <td class="n">${inp("fatiga",j.id,w.fatiga,1,5)}</td><td class="n">${inp("esfuerzo_percibido",j.id,r.esfuerzo_percibido,1,10)}</td>
         <td class="n">${inp("minutos",j.id,d.minutos,0,200)}</td><td class="n">${inp("sprints",j.id,d.sprints,0,200)}</td>
         <td class="n"><b>${r.esfuerzo_percibido && d.minutos!=null ? r.esfuerzo_percibido*d.minutos : "–"}</b></td>
@@ -375,7 +470,7 @@ function vDiario(){
   <div class="card"><div class="row">
     <label>Día<input type="date" value="${diaSel}" onchange="diaSel=this.value;render()"></label>
     <button class="btn acc" ${puedeEditar()?"":"disabled"} onclick="guardarDiario()">Guardar día</button></div>
-    <p class="muted">Escala 1-5. Fatiga, dolor y estrés: 1 = muy bien. Sueño y ánimo: 5 = muy bien.</p></div>
+    <p class="muted">Escala 1-5, siempre 5 = mejor: fatiga (5 fresco), sueño (5 muy bueno), dolor (5 nada), estrés (5 nada), ánimo (5 muy bueno).</p></div>
   <div class="card scroll"><table>
     <tr><th>Jugador</th>${campos.map(c=>`<th class="n">${c[1]}</th>`).join("")}</tr>
     ${D.jugador.map(j => { const w = D.wellness_diario.find(x=>x.jugador_id===j.id && x.fecha===diaSel) || {};

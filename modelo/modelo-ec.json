@@ -18,6 +18,7 @@
       "clave_primaria": "id_partido",
       "atributos": [
         "id_partido",
+        "jornada",
         "fecha",
         "hora",
         "lugar",
@@ -87,6 +88,22 @@
         "dolor_muscular",
         "estres",
         "estado_animo"
+      ]
+    },
+    {
+      "nombre": "CLASIFICACION",
+      "clave_primaria": "id_clasificacion",
+      "atributos": [
+        "id_clasificacion",
+        "equipo",
+        "puntos",
+        "pj",
+        "pg",
+        "pe",
+        "pp",
+        "gf",
+        "gc",
+        "es_nuestro"
       ]
     }
   ],
@@ -206,6 +223,9 @@
   "notas": [
     "Cada wellness pre, RPE y registro físico pertenece a un partido O a un entrenamiento (nunca a los dos).",
     "Fecha y hora no se repiten en esos registros: se obtienen del partido o entrenamiento.",
-    "Carga UA = esfuerzo_percibido x minutos (dato derivado, se calcula en la vista carga_ua)."
+    "Carga UA = esfuerzo_percibido x minutos (dato derivado, se calcula en la vista carga_ua).",
+    "La liga tiene 26 jornadas: PARTIDO.jornada va de 1 a 26 y no se repite.",
+    "CLASIFICACION es una tabla independiente que el entrenador edita a mano (una fila por equipo de la liga).",
+    "Escalas: wellness pre cansancio 1-10 (10 agotado), dolor y fatiga 1-5 (5 mejor); wellness diario 1-5 (5 mejor); RPE 1-10."
   ]
 }

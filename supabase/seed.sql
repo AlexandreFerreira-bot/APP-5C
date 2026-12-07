@@ -6,17 +6,17 @@
 select setseed(0.5);
 
 insert into jugador (nombre, apellidos, dorsal, posicion, edad) values
-  ('Mateo','Ficticio Uno',1,'portero',13), ('Lucas','Ficticio Dos',3,'cierre',13),
-  ('Bruno','Ficticio Tres',4,'cierre',13), ('Iker','Ficticio Cuatro',5,'ala',13),
-  ('Thiago','Ficticio Cinco',7,'ala',13),  ('Martín','Ficticio Seis',8,'ala',13),
-  ('Nico','Ficticio Siete',9,'pivot',13),  ('Pablo','Ficticio Ocho',10,'universal',13),
-  ('Hugo','Ficticio Nueve',11,'pivot',13), ('Dani','Ficticio Diez',13,'portero',13);
+  ('Mateo','Ficticio Uno',1,'Portero',13), ('Lucas','Ficticio Dos',3,'Cierre',13),
+  ('Bruno','Ficticio Tres',4,'Cierre',13), ('Iker','Ficticio Cuatro',5,'Ala',13),
+  ('Thiago','Ficticio Cinco',7,'Ala',13),  ('Martín','Ficticio Seis',8,'Ala',13),
+  ('Nico','Ficticio Siete',9,'Pívot',13),  ('Pablo','Ficticio Ocho',10,'Ala-pívot',13),
+  ('Hugo','Ficticio Nueve',11,'Pívot',13), ('Dani','Ficticio Diez',13,'Portero',13);
 
-insert into partido (fecha, hora, lugar, rival, condicion, goles_a_favor, goles_en_contra) values
-  ('2026-11-08','10:00','Novo Mesoiro','Equipo Rival A','local',4,2),
-  ('2026-11-15','12:30','Pabellón visitante','Equipo Rival B','visitante',1,3),
-  ('2026-11-22','10:00','Novo Mesoiro','Equipo Rival C','local',5,5),
-  ('2026-11-29','11:00','Pabellón visitante','Equipo Rival D','visitante',3,1);
+insert into partido (jornada, fecha, hora, lugar, rival, condicion, goles_a_favor, goles_en_contra) values
+  (1,'2026-11-08','10:00','Novo Mesoiro','Equipo Rival A','local',4,2),
+  (2,'2026-11-15','12:30','Pabellón visitante','Equipo Rival B','visitante',1,3),
+  (3,'2026-11-22','10:00','Novo Mesoiro','Equipo Rival C','local',5,5),
+  (4,'2026-11-29','11:00','Pabellón visitante','Equipo Rival D','visitante',3,1);
 
 insert into entrenamiento (fecha, hora, lugar, objetivo) values
   ('2026-11-04','18:00','Novo Mesoiro','Salida de presión'),
@@ -46,7 +46,7 @@ join tarea t on t.parte <> 'principal' and t.nombre in ('Rondo 4x1','Estiramient
 -- Estadísticas de partido
 insert into juega (jugador_id, partido_id, goles, asistencias, tarjetas_amarillas)
 select j.id, p.id,
-       case when j.posicion = 'portero' then 0 else floor(random()*2.2)::int end,
+       case when j.posicion = 'Portero' then 0 else floor(random()*2.2)::int end,
        floor(random()*2)::int,
        case when random() < 0.1 then 1 else 0 end
 from jugador j cross join partido p;
@@ -77,3 +77,8 @@ select j.id, d::date,
        1 + floor(random()*5), 1 + floor(random()*5), 1 + floor(random()*5),
        1 + floor(random()*5), 1 + floor(random()*5)
 from jugador j cross join generate_series(date '2026-11-23', date '2026-11-29', interval '1 day') d;
+
+insert into clasificacion (equipo, puntos, pj, pg, pe, pp, gf, gc, es_nuestro) values
+  ('5 Coruña FS',7,4,2,1,1,13,11,true), ('Equipo Rival A',9,4,3,0,1,12,8,false),
+  ('Equipo Rival B',6,4,2,0,2,9,9,false), ('Equipo Rival C',4,4,1,1,2,10,12,false),
+  ('Equipo Rival D',3,4,1,0,3,6,10,false);

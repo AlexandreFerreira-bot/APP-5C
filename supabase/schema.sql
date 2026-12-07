@@ -13,12 +13,13 @@ create table jugador (
   nombre     text not null,
   apellidos  text not null,
   dorsal     smallint check (dorsal between 1 and 99),
-  posicion   text check (posicion in ('portero','cierre','ala','pivot','universal')),
+  posicion   text check (posicion in ('Portero','Cierre','Ala-cierre','Ala','Ala-pívot','Pívot')),
   edad       smallint check (edad between 5 and 60)
 );
 
 create table partido (
   id               bigint generated always as identity primary key,
+  jornada          smallint check (jornada between 1 and 26),   -- liga de 26 jornadas
   fecha            date not null,
   hora             time,
   lugar            text,
@@ -71,13 +72,14 @@ create table tiene (
 -- (CONLLEVA). Exactamente una de las dos claves debe estar rellena.
 -- Fecha y hora NO se repiten: salen del partido / entreno.
 -- ---------------------------------------------------------------
--- VALORA → WELLNESS PRE (escala 1-5)
+-- VALORA → WELLNESS PRE
+--   cansancio 1 nada – 10 agotado · dolor 1 mucho – 5 nada · fatiga 1 muy cansado – 5 fresco
 create table wellness_pre (
   id                bigint generated always as identity primary key,
   jugador_id        bigint not null references jugador(id) on delete cascade,
   partido_id        bigint references partido(id) on delete cascade,
   entrenamiento_id  bigint references entrenamiento(id) on delete cascade,
-  cansancio         smallint not null check (cansancio between 1 and 5),
+  cansancio         smallint not null check (cansancio between 1 and 10),
   dolor_muscular    smallint not null check (dolor_muscular between 1 and 5),
   fatiga            smallint not null check (fatiga between 1 and 5),
   check (num_nonnulls(partido_id, entrenamiento_id) = 1)
@@ -104,7 +106,7 @@ create table datos_fisicos (
   check (num_nonnulls(partido_id, entrenamiento_id) = 1)
 );
 
--- RELLENA → WELLNESS DIARIO (escala 1-5, no depende de sesión)
+-- RELLENA → WELLNESS DIARIO (escala 1-5, 5 = mejor estado en todo; no depende de sesión)
 create table wellness_diario (
   id               bigint generated always as identity primary key,
   jugador_id       bigint not null references jugador(id) on delete cascade,
@@ -117,6 +119,21 @@ create table wellness_diario (
   unique (jugador_id, fecha)
 );
 
+-- CLASIFICACIÓN de la liga (se edita a mano desde la app)
+create table clasificacion (
+  id         bigint generated always as identity primary key,
+  equipo     text not null unique,
+  puntos     smallint not null default 0 check (puntos >= 0),
+  pj         smallint not null default 0 check (pj between 0 and 26),
+  pg         smallint not null default 0 check (pg >= 0),
+  pe         smallint not null default 0 check (pe >= 0),
+  pp         smallint not null default 0 check (pp >= 0),
+  gf         smallint check (gf >= 0),
+  gc         smallint check (gc >= 0),
+  es_nuestro boolean not null default false
+);
+
+create unique index partido_jornada_unica on partido (jornada) where jornada is not null;
 -- Un registro por jugador y sesión
 create unique index on wellness_pre  (jugador_id, partido_id)       where partido_id is not null;
 create unique index on wellness_pre  (jugador_id, entrenamiento_id) where entrenamiento_id is not null;
@@ -145,23 +162,20 @@ left join entrenamiento e on e.id = r.entrenamiento_id;
 
 -- ---------------------------------------------------------------
 -- SEGURIDAD (RLS)
---  · Consultar: cualquiera con la URL (los datos son ficticios).
---  · Añadir / editar / borrar: solo usuarios con sesión iniciada.
+--  Datos reales de menores: SOLO usuarios con sesión iniciada pueden
+--  ver, añadir, editar o borrar. Sin sesión no se ve nada.
 -- ---------------------------------------------------------------
 do $$
 declare t text;
 begin
   foreach t in array array['jugador','partido','entrenamiento','tarea','juega','tiene',
-                           'wellness_pre','rpe','datos_fisicos','wellness_diario']
+                           'wellness_pre','rpe','datos_fisicos','wellness_diario','clasificacion']
   loop
     execute format('alter table %I enable row level security', t);
-    execute format('create policy "consulta" on %I for select to anon, authenticated using (true)', t);
     execute format('create policy "edicion" on %I for all to authenticated using (true) with check (true)', t);
+    execute format('grant select, insert, update, delete on %I to authenticated', t);
+    execute format('revoke all on %I from anon', t);
   end loop;
 end $$;
-
--- Permisos de la API (los proyectos nuevos de Supabase no los dan solos)
-grant select on jugador, partido, entrenamiento, tarea, juega, tiene, wellness_pre, rpe,
-                datos_fisicos, wellness_diario, carga_ua to anon, authenticated;
-grant insert, update, delete on jugador, partido, entrenamiento, tarea, juega, tiene,
-                wellness_pre, rpe, datos_fisicos, wellness_diario to authenticated;
+grant select on carga_ua to authenticated;
+revoke all on carga_ua from anon;
