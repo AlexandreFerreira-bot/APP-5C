@@ -8,7 +8,7 @@ Proyecto de la asignatura *Tecnología en la Actividad Física y el Deporte* (CA
 
 ```
 index.html               La app completa (HTML + JS). Se publica con GitHub Pages.
-supabase/reset.sql       Borra tablas antiguas (solo si hace falta)
+supabase/archivar_v1.sql Guarda las tablas antiguas como *_v1 (no borra nada)
 supabase/schema.sql      Creación de tablas, relaciones, vista carga_ua y seguridad (RLS)
 supabase/seed.sql        Datos de prueba FICTICIOS (opcional)
 supabase/migrations/     Cambios posteriores de la base de datos
