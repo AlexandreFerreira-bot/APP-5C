@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quinto Dato · 5 Coruña FS</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+  :root{--bg:#f4f6f9;--card:#fff;--ink:#16202c;--mute:#5d6b7a;--line:#dfe4ea;--pri:#0c2d57;--acc:#e8702a;--ok:#1d8a4e;--mid:#c99a06;--bad:#c23b32}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+  header{background:var(--pri);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  header h1{font-size:20px;margin:0;letter-spacing:.3px}
+  header h1 span{color:var(--acc)}
+  header .sub{opacity:.75;font-size:13px}
+  header .user{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:13px}
+  nav{background:#fff;border-bottom:1px solid var(--line);display:flex;gap:2px;padding:0 12px;overflow-x:auto}
+  nav button{background:none;border:0;padding:12px 14px;font:inherit;color:var(--mute);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+  nav button.on{color:var(--pri);border-bottom-color:var(--acc);font-weight:600}
+  main{max-width:1150px;margin:0 auto;padding:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+  .card h2{font-size:16px;margin:0 0 12px}
+  table{border-collapse:collapse;width:100%}
+  th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--mute);font-weight:600}
+  td.n,th.n{text-align:center}
+  .scroll{overflow-x:auto}
+  input,select,textarea{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+  input[type=number]{width:62px;text-align:center}
+  .btn{background:var(--pri);color:#fff;border:0;border-radius:6px;padding:8px 14px;font:inherit;cursor:pointer}
+  .btn.acc{background:var(--acc)} .btn.ghost{background:#fff;color:var(--pri);border:1px solid var(--line)}
+  .btn.small{padding:4px 9px;font-size:13px}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+  .row label{display:flex;flex-direction:column;font-size:12px;color:var(--mute);gap:3px}
+  .pill{display:inline-block;min-width:34px;text-align:center;padding:2px 8px;border-radius:20px;font-weight:600;font-size:13px;color:#fff}
+  .g{background:var(--ok)} .y{background:var(--mid)} .r{background:var(--bad)} .x{background:#aab3bd}
+  .muted{color:var(--mute);font-size:13px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:800px){.grid2{grid-template-columns:1fr}}
+  .banner{background:#fff4e5;border:1px solid #f3c58f;padding:12px 16px;border-radius:8px;margin-bottom:16px}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;opacity:0;transition:.3s;pointer-events:none}
+  .toast.on{opacity:1}
+  dialog{border:0;border-radius:10px;padding:20px;width:min(360px,92vw)}
+  dialog::backdrop{background:rgba(0,0,0,.4)}
+  .tag{font-size:11px;padding:2px 7px;border-radius:4px;background:#e6edf6;color:var(--pri);font-weight:600}
+  .tag.p{background:#fde9dc;color:#a64a12}
+</style>
+</head>
+<body>
+<header>
+  <h1>Quinto <span>Dato</span></h1>
+  <div class="sub">5 Coruña Fútbol Sala · seguimiento de jugadores</div>
+  <div class="user" id="userBox"></div>
+</header>
+<nav id="tabs"></nav>
+<main id="app"><p class="muted">Cargando…</p></main>
+<div class="toast" id="toast"></div>
+
+<dialog id="loginDlg">
+  <h3 style="margin-top:0">Entrar como entrenador</h3>
+  <p class="muted">Para añadir o editar datos hay que iniciar sesión.</p>
+  <div class="row" style="flex-direction:column;align-items:stretch">
+    <label>Correo<input id="lgMail" type="email" autocomplete="username"></label>
+    <label>Contraseña<input id="lgPass" type="password" autocomplete="current-password"></label>
+  </div>
+  <p style="display:flex;gap:8px;justify-content:flex-end;margin-bottom:0">
+    <button class="btn ghost" onclick="loginDlg.close()">Cancelar</button>
+    <button class="btn" onclick="doLogin()">Entrar</button>
+  </p>
+</dialog>
+
+<script>
+/* =====================================================================
+   CONFIGURACIÓN — datos del proyecto Supabase
+   (Project Settings > API). La clave "anon / publishable" es PÚBLICA
+   por diseño: la seguridad la ponen las políticas RLS de la base.
+   NUNCA poner aquí la clave "service_role" / "secret".
+   ===================================================================== */
+const SUPABASE_URL = "PEGAR_AQUI_PROJECT_URL";
+const SUPABASE_ANON_KEY = "PEGAR_AQUI_ANON_KEY";
+
+/* ---------- Escalas ---------- */
+// Wellness 1-5: en cansancio, dolor, fatiga y estrés 1 = muy bien, 5 = muy mal.
+// En calidad de sueño y estado de ánimo 5 = muy bien.
+const POSICIONES = ["portero","cierre","ala","pivot","universal"];
+
+/* ---------- Estado ---------- */
+let sb = null, user = null, tab = "planificar", chart = null;
+const D = {}; // datos cargados
+const TABLAS = ["jugador","partido","entrenamiento","tarea","juega","tiene","wellness_pre","rpe","datos_fisicos","wellness_diario"];
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtF = f => f ? new Date(f + "T00:00").toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"}) : "–";
+const nombre = j => `${j.nombre} ${j.apellidos}`;
+function toast(t){ const e=$("#toast"); e.textContent=t; e.classList.add("on"); setTimeout(()=>e.classList.remove("on"),2200); }
+
+/* ---------- Arranque ---------- */
+async function init(){
+  if (SUPABASE_URL.startsWith("PEGAR")) {
+    $("#app").innerHTML = `<div class="banner"><b>Falta conectar la base de datos.</b><br>
+      Pon la <i>Project URL</i> y la clave <i>anon</i> de Supabase al principio del script de <code>index.html</code>.</div>`;
+    return;
+  }
+  sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const { data } = await sb.auth.getSession();
+  user = data.session?.user ?? null;
+  sb.auth.onAuthStateChange((_e, s) => { user = s?.user ?? null; pintarUsuario(); render(); });
+  pintarUsuario(); pintarTabs();
+  await cargar(); render();
+}
+
+async function cargar(){
+  const res = await Promise.all(TABLAS.map(t => sb.from(t).select("*")));
+  res.forEach((r, i) => { if (r.error) { toast("Error al leer " + TABLAS[i]); console.error(r.error); } D[TABLAS[i]] = r.data || []; });
+  D.jugador.sort((a,b) => (a.dorsal ?? 99) - (b.dorsal ?? 99));
+}
+
+/* ---------- Usuario ---------- */
+function pintarUsuario(){
+  $("#userBox").innerHTML = user
+    ? `<span>${esc(user.email)}</span><button class="btn small ghost" onclick="sb.auth.signOut()">Salir</button>`
+    : `<span>Modo consulta</span><button class="btn small acc" onclick="loginDlg.showModal()">Entrar</button>`;
+}
+async function doLogin(){
+  const { error } = await sb.auth.signInWithPassword({ email: $("#lgMail").value.trim(), password: $("#lgPass").value });
+  if (error) return toast("Correo o contraseña incorrectos");
+  $("#lgPass").value = ""; loginDlg.close(); toast("Sesión iniciada");
+}
+const puedeEditar = () => !!user;
+const candado = () => puedeEditar() ? "" : `<p class="muted">🔒 Inicia sesión (botón <b>Entrar</b>) para guardar cambios.</p>`;
+
+/* ---------- Pestañas ---------- */
+const TABS = [["planificar","Planificar"],["sesiones","Partidos y entrenos"],["registrar","Registrar sesión"],["diario","Wellness diario"],["jugadores","Jugadores"]];
+function pintarTabs(){
+  $("#tabs").innerHTML = TABS.map(([k,t]) => `<button class="${k===tab?"on":""}" onclick="irA('${k}')">${t}</button>`).join("");
+}
+function irA(k){ tab = k; pintarTabs(); render(); }
+function render(){
+  if (!sb) return;
+  if (chart) { chart.destroy(); chart = null; }
+  ({planificar:vPlanificar, sesiones:vSesiones, registrar:vRegistrar, diario:vDiario, jugadores:vJugadores})[tab]();
+}
+
+/* ---------- Utilidades de sesiones ---------- */
+function sesiones(){
+  const p = D.partido.map(x => ({ tipo:"p", id:x.id, fecha:x.fecha, hora:x.hora, txt:`vs ${x.rival}` }));
+  const e = D.entrenamiento.map(x => ({ tipo:"e", id:x.id, fecha:x.fecha, hora:x.hora, txt:x.objetivo || "Entreno" }));
+  return [...p, ...e].sort((a,b) => (b.fecha + (b.hora||"")).localeCompare(a.fecha + (a.hora||"")));
+}
+const colSesion = t => t === "p" ? "partido_id" : "entrenamiento_id";
+const fechaDe = r => r.partido_id ? D.partido.find(p=>p.id===r.partido_id)?.fecha : D.entrenamiento.find(e=>e.id===r.entrenamiento_id)?.fecha;
+function ultimo(lista, campoFecha){
+  return lista.map(r => ({...r, _f: campoFecha ? r[campoFecha] : fechaDe(r)})).sort((a,b) => (b._f||"").localeCompare(a._f||""))[0];
+}
+// Carga UA = RPE × minutos de la misma sesión
+function cargas(jid){
+  return D.rpe.filter(r => r.jugador_id === jid).map(r => {
+    const d = D.datos_fisicos.find(x => x.jugador_id===jid && x.partido_id===r.partido_id && x.entrenamiento_id===r.entrenamiento_id);
+    return d ? { fecha: fechaDe(r), ua: r.esfuerzo_percibido * d.minutos, tipo: r.partido_id ? "p" : "e" } : null;
+  }).filter(Boolean).sort((a,b) => a.fecha.localeCompare(b.fecha));
+}
+const pill = (v, malo) => { // malo: true si un valor alto es malo
+  if (v == null) return `<span class="pill x">–</span>`;
+  const s = malo ? v : 6 - v;
+  return `<span class="pill ${s<=2.4?"g":s<=3.4?"y":"r"}">${(+v).toFixed(1).replace(".0","")}</span>`;
+};
+
+/* =====================================================================
+   PLANIFICAR — disponibilidad (de más a menos) + evolución de carga UA
+   ===================================================================== */
+function vPlanificar(){
+  const filas = D.jugador.map(j => {
+    const wp = ultimo(D.wellness_pre.filter(r => r.jugador_id===j.id));
+    const wd = ultimo(D.wellness_diario.filter(r => r.jugador_id===j.id), "fecha");
+    const rp = ultimo(D.rpe.filter(r => r.jugador_id===j.id));
+    const ultP = [...D.partido].sort((a,b)=>b.fecha.localeCompare(a.fecha))[0];
+    const minP = ultP ? D.datos_fisicos.find(d => d.jugador_id===j.id && d.partido_id===ultP.id)?.minutos : null;
+    const cs = cargas(j.id), ultUA = cs.at(-1)?.ua;
+    const wpM = wp ? (wp.cansancio + wp.dolor_muscular + wp.fatiga) / 3 : null;
+    const wdM = wd ? (wd.fatiga + wd.dolor_muscular + wd.estres + (6-wd.calidad_sueno) + (6-wd.estado_animo)) / 5 : null;
+    // Disponibilidad 0-100: mejor wellness = más disponible
+    const parts = [wpM, wdM].filter(v => v != null);
+    const disp = parts.length ? Math.round(100 - (parts.reduce((a,b)=>a+b,0)/parts.length - 1) * 25) : null;
+    return { j, wpM, wdM, rpe: rp?.esfuerzo_percibido, minP, ultUA, disp };
+  }).sort((a,b) => (b.disp ?? -1) - (a.disp ?? -1));
+
+  $("#app").innerHTML = `
+  <div class="card"><h2>Disponibilidad de la plantilla <span class="muted">(de más a menos disponible)</span></h2>
+    <div class="scroll"><table>
+      <tr><th>Jugador</th><th class="n">Disp.</th><th class="n">Wellness pre</th><th class="n">Wellness diario</th>
+          <th class="n">RPE último</th><th class="n">Min. último partido</th><th class="n">Carga UA última</th></tr>
+      ${filas.map(f => `<tr>
+        <td><b>${f.j.dorsal ?? ""}</b> ${esc(nombre(f.j))} <span class="muted">${esc(f.j.posicion||"")}</span></td>
+        <td class="n">${f.disp==null?"–":`<span class="pill ${f.disp>=70?"g":f.disp>=50?"y":"r"}">${f.disp}%</span>`}</td>
+        <td class="n">${pill(f.wpM,true)}</td><td class="n">${pill(f.wdM,true)}</td>
+        <td class="n">${f.rpe ?? "–"}</td><td class="n">${f.minP ?? "–"}</td><td class="n"><b>${f.ultUA ?? "–"}</b></td></tr>`).join("")}
+    </table></div>
+    <p class="muted">Wellness: media 1-5 (verde = bien, rojo = mal). Carga UA = RPE × minutos de la sesión.</p>
+  </div>
+  <div class="card"><h2>Evolución de la carga UA</h2>
+    <div class="row" style="margin-bottom:10px"><label>Ver<select id="uaSel" onchange="pintarUA()">
+      <option value="">Media del equipo</option>${D.jugador.map(j=>`<option value="${j.id}">${esc(nombre(j))}</option>`).join("")}
+    </select></label></div>
+    <div style="height:300px"><canvas id="uaChart"></canvas></div>
+  </div>`;
+  pintarUA();
+}
+function pintarUA(){
+  if (chart) chart.destroy();
+  const sel = +$("#uaSel").value || null;
+  const fechas = [...new Set(D.jugador.flatMap(j => cargas(j.id).map(c => c.fecha)))].sort();
+  const serie = fechas.map(f => {
+    const v = (sel ? [sel] : D.jugador.map(j=>j.id)).flatMap(id => cargas(id).filter(c => c.fecha===f).map(c => c.ua));
+    return v.length ? Math.round(v.reduce((a,b)=>a+b,0) / v.length) : null;
+  });
+  chart = new Chart($("#uaChart"), {
+    type:"line",
+    data:{ labels: fechas.map(fmtF), datasets:[{ label:"Carga UA", data:serie, borderColor:"#e8702a", backgroundColor:"rgba(232,112,42,.12)", fill:true, tension:.3, spanGaps:true }] },
+    options:{ maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ y:{ beginAtZero:true, title:{display:true,text:"UA"} } } }
+  });
+}
+
+/* =====================================================================
+   PARTIDOS Y ENTRENOS
+   ===================================================================== */
+function vSesiones(){
+  const ed = puedeEditar() ? "" : "disabled";
+  $("#app").innerHTML = `${candado()}
+  <div class="grid2">
+    <div class="card"><h2>Nuevo partido</h2>
+      <div class="row">
+        <label>Fecha<input type="date" id="pF"></label><label>Hora<input type="time" id="pH"></label>
+        <label>Rival<input id="pR"></label><label>Lugar<input id="pL" value="Novo Mesoiro"></label>
+        <label>Condición<select id="pC"><option>local</option><option>visitante</option></select></label>
+        <label>GF<input type="number" id="pGF" min="0"></label><label>GC<input type="number" id="pGC" min="0"></label>
+        <button class="btn" ${ed} onclick="nuevoPartido()">Guardar</button>
+      </div></div>
+    <div class="card"><h2>Nuevo entrenamiento</h2>
+      <div class="row">
+        <label>Fecha<input type="date" id="eF"></label><label>Hora<input type="time" id="eH"></label>
+        <label>Lugar<input id="eL" value="Novo Mesoiro"></label><label>Objetivo<input id="eO"></label>
+        <button class="btn" ${ed} onclick="nuevoEntreno()">Guardar</button>
+      </div></div>
+  </div>
+  <div class="card"><h2>Calendario</h2><div class="scroll"><table>
+    <tr><th>Fecha</th><th>Tipo</th><th>Detalle</th><th>Lugar</th><th>Tareas / Resultado</th><th></th></tr>
+    ${sesiones().map(s => {
+      if (s.tipo === "p") { const p = D.partido.find(x=>x.id===s.id);
+        return `<tr><td>${fmtF(p.fecha)} ${p.hora?.slice(0,5)||""}</td><td><span class="tag p">Partido</span></td>
+          <td>vs ${esc(p.rival)} <span class="muted">(${esc(p.condicion||"")})</span></td><td>${esc(p.lugar||"")}</td>
+          <td><b>${p.goles_a_favor ?? "-"} – ${p.goles_en_contra ?? "-"}</b></td>
+          <td><button class="btn small ghost" ${ed} onclick="borrar('partido',${p.id})">Borrar</button></td></tr>`; }
+      const e = D.entrenamiento.find(x=>x.id===s.id);
+      const ts = D.tiene.filter(t=>t.entrenamiento_id===e.id).sort((a,b)=>a.orden-b.orden).map(t=>D.tarea.find(x=>x.id===t.tarea_id)).filter(Boolean);
+      return `<tr><td>${fmtF(e.fecha)} ${e.hora?.slice(0,5)||""}</td><td><span class="tag">Entreno</span></td>
+        <td>${esc(e.objetivo||"")}</td><td>${esc(e.lugar||"")}</td>
+        <td>${ts.map(t=>esc(t.nombre)).join(" · ") || '<span class="muted">sin tareas</span>'}
+          <select ${ed} onchange="ponerTarea(${e.id},this.value)"><option value="">+ tarea</option>
+          ${D.tarea.filter(t=>!ts.includes(t)).map(t=>`<option value="${t.id}">${esc(t.nombre)}</option>`).join("")}</select></td>
+        <td><button class="btn small ghost" ${ed} onclick="borrar('entrenamiento',${e.id})">Borrar</button></td></tr>`;
+    }).join("")}
+  </table></div></div>
+  <div class="card"><h2>Banco de tareas</h2>
+    <div class="row" style="margin-bottom:10px">
+      <label>Nombre<input id="tN"></label>
+      <label>Parte<select id="tP"><option>calentamiento</option><option>principal</option><option>vuelta a la calma</option></select></label>
+      <label>Duración (min)<input type="number" id="tD" min="1"></label>
+      <label>Intensidad<select id="tI"><option>baja</option><option>media</option><option>alta</option></select></label>
+      <button class="btn" ${ed} onclick="nuevaTarea()">Añadir tarea</button>
+    </div>
+    <table><tr><th>Tarea</th><th>Parte</th><th class="n">Duración</th><th>Intensidad</th></tr>
+    ${D.tarea.map(t=>`<tr><td>${esc(t.nombre)}</td><td>${esc(t.parte||"")}</td><td class="n">${t.duracion ?? "–"}'</td><td>${esc(t.intensidad||"")}</td></tr>`).join("")}</table>
+  </div>`;
+}
+const num = id => { const v = $(id).value; return v === "" ? null : +v; };
+async function guardar(promesa, ok){
+  const { error } = await promesa;
+  if (error) { console.error(error); return toast("No se pudo guardar: " + error.message); }
+  toast(ok || "Guardado"); await cargar(); render();
+}
+function nuevoPartido(){
+  if (!$("#pF").value || !$("#pR").value.trim()) return toast("Fecha y rival son obligatorios");
+  guardar(sb.from("partido").insert({ fecha:$("#pF").value, hora:$("#pH").value||null, rival:$("#pR").value.trim(), lugar:$("#pL").value||null,
+    condicion:$("#pC").value, goles_a_favor:num("#pGF"), goles_en_contra:num("#pGC") }), "Partido guardado");
+}
+function nuevoEntreno(){
+  if (!$("#eF").value) return toast("La fecha es obligatoria");
+  guardar(sb.from("entrenamiento").insert({ fecha:$("#eF").value, hora:$("#eH").value||null, lugar:$("#eL").value||null, objetivo:$("#eO").value||null }), "Entreno guardado");
+}
+function nuevaTarea(){
+  if (!$("#tN").value.trim()) return toast("Pon un nombre a la tarea");
+  guardar(sb.from("tarea").insert({ nombre:$("#tN").value.trim(), parte:$("#tP").value, duracion:num("#tD"), intensidad:$("#tI").value }), "Tarea añadida");
+}
+function ponerTarea(eid, tid){
+  if (!tid) return;
+  const orden = D.tiene.filter(t=>t.entrenamiento_id===eid).length + 1;
+  guardar(sb.from("tiene").insert({ entrenamiento_id:eid, tarea_id:+tid, orden }), "Tarea añadida al entreno");
+}
+function borrar(tabla, id){
+  if (!confirm("¿Seguro? Se borrarán también sus registros asociados.")) return;
+  guardar(sb.from(tabla).delete().eq("id", id), "Borrado");
+}
+
+/* =====================================================================
+   REGISTRAR SESIÓN — wellness pre, RPE, datos físicos y estadísticas
+   ===================================================================== */
+let sesSel = null;
+function vRegistrar(){
+  const ss = sesiones();
+  if (!sesSel && ss.length) sesSel = ss[0].tipo + ss[0].id;
+  const tipo = sesSel?.[0], sid = +sesSel?.slice(1), col = colSesion(tipo);
+  const de = (lista, jid) => lista.find(r => r.jugador_id===jid && r[col]===sid) || {};
+  const v = x => x ?? "";
+  const inp = (k, jid, val, min, max) => `<input type="number" data-k="${k}" data-j="${jid}" min="${min}" max="${max}" value="${v(val)}">`;
+  $("#app").innerHTML = `${candado()}
+  <div class="card"><div class="row">
+    <label>Sesión<select onchange="sesSel=this.value;render()">
+      ${ss.map(s=>`<option value="${s.tipo}${s.id}" ${sesSel===s.tipo+s.id?"selected":""}>${fmtF(s.fecha)} · ${s.tipo==="p"?"Partido":"Entreno"} · ${esc(s.txt)}</option>`).join("")}
+    </select></label>
+    <button class="btn acc" ${puedeEditar()?"":"disabled"} onclick="guardarSesion()">Guardar todo</button>
+  </div>
+  <p class="muted">Deja en blanco a quien no participó. Wellness pre 1-5 (1 = muy bien) · RPE 1-10 tras la sesión.</p></div>
+  ${!sesSel ? "" : `<div class="card scroll"><table>
+    <tr><th>Jugador</th><th class="n">Cansancio</th><th class="n">Dolor</th><th class="n">Fatiga</th><th class="n">RPE</th>
+        <th class="n">Minutos</th><th class="n">Sprints</th><th class="n">UA</th>
+        ${tipo==="p" ? `<th class="n">Goles</th><th class="n">Asist.</th><th class="n">T. am.</th><th class="n">T. roja</th>` : ""}</tr>
+    ${D.jugador.map(j => { const w=de(D.wellness_pre,j.id), r=de(D.rpe,j.id), d=de(D.datos_fisicos,j.id), g=tipo==="p"?(D.juega.find(x=>x.jugador_id===j.id&&x.partido_id===sid)||{}):{};
+      return `<tr><td><b>${j.dorsal??""}</b> ${esc(nombre(j))}</td>
+        <td class="n">${inp("cansancio",j.id,w.cansancio,1,5)}</td><td class="n">${inp("dolor_muscular",j.id,w.dolor_muscular,1,5)}</td>
+        <td class="n">${inp("fatiga",j.id,w.fatiga,1,5)}</td><td class="n">${inp("esfuerzo_percibido",j.id,r.esfuerzo_percibido,1,10)}</td>
+        <td class="n">${inp("minutos",j.id,d.minutos,0,200)}</td><td class="n">${inp("sprints",j.id,d.sprints,0,200)}</td>
+        <td class="n"><b>${r.esfuerzo_percibido && d.minutos!=null ? r.esfuerzo_percibido*d.minutos : "–"}</b></td>
+        ${tipo==="p" ? `<td class="n">${inp("goles",j.id,g.goles,0,20)}</td><td class="n">${inp("asistencias",j.id,g.asistencias,0,20)}</td>
+          <td class="n">${inp("tarjetas_amarillas",j.id,g.tarjetas_amarillas,0,2)}</td><td class="n">${inp("tarjetas_rojas",j.id,g.tarjetas_rojas,0,1)}</td>` : ""}</tr>`;
+    }).join("")}
+  </table></div>`}`;
+}
+async function guardarSesion(){
+  const tipo = sesSel[0], sid = +sesSel.slice(1), col = colSesion(tipo);
+  const val = {};
+  document.querySelectorAll("#app input[data-k]").forEach(i => {
+    (val[i.dataset.j] ??= {})[i.dataset.k] = i.value === "" ? null : +i.value;
+  });
+  const base = jid => ({ jugador_id:+jid, partido_id: tipo==="p"?sid:null, entrenamiento_id: tipo==="e"?sid:null });
+  const wp=[], rp=[], df=[], jg=[];
+  for (const [jid, x] of Object.entries(val)) {
+    if (x.cansancio!=null && x.dolor_muscular!=null && x.fatiga!=null) wp.push({...base(jid), cansancio:x.cansancio, dolor_muscular:x.dolor_muscular, fatiga:x.fatiga});
+    if (x.esfuerzo_percibido!=null) rp.push({...base(jid), esfuerzo_percibido:x.esfuerzo_percibido});
+    if (x.minutos!=null) df.push({...base(jid), minutos:x.minutos, sprints:x.sprints});
+    if (tipo==="p" && [x.goles,x.asistencias,x.tarjetas_amarillas,x.tarjetas_rojas].some(v=>v!=null))
+      jg.push({ jugador_id:+jid, partido_id:sid, goles:x.goles||0, asistencias:x.asistencias||0, tarjetas_amarillas:x.tarjetas_amarillas||0, tarjetas_rojas:x.tarjetas_rojas||0 });
+  }
+  // Se reemplazan los registros de ESTA sesión (no se toca ninguna otra)
+  const pasos = [["wellness_pre",wp],["rpe",rp],["datos_fisicos",df]];
+  if (tipo==="p") pasos.push(["juega",jg]);
+  for (const [t, filas] of pasos) {
+    let r = await sb.from(t).delete().eq(t==="juega"?"partido_id":col, sid);
+    if (!r.error && filas.length) r = await sb.from(t).insert(filas);
+    if (r.error) { console.error(r.error); return toast(`Error en ${t}: ${r.error.message}`); }
+  }
+  toast("Sesión guardada"); await cargar(); render();
+}
+
+/* =====================================================================
+   WELLNESS DIARIO
+   ===================================================================== */
+let diaSel = null;
+function vDiario(){
+  diaSel ??= new Date().toISOString().slice(0,10);
+  const campos = [["fatiga","Fatiga"],["calidad_sueno","Sueño"],["dolor_muscular","Dolor"],["estres","Estrés"],["estado_animo","Ánimo"]];
+  $("#app").innerHTML = `${candado()}
+  <div class="card"><div class="row">
+    <label>Día<input type="date" value="${diaSel}" onchange="diaSel=this.value;render()"></label>
+    <button class="btn acc" ${puedeEditar()?"":"disabled"} onclick="guardarDiario()">Guardar día</button></div>
+    <p class="muted">Escala 1-5. Fatiga, dolor y estrés: 1 = muy bien. Sueño y ánimo: 5 = muy bien.</p></div>
+  <div class="card scroll"><table>
+    <tr><th>Jugador</th>${campos.map(c=>`<th class="n">${c[1]}</th>`).join("")}</tr>
+    ${D.jugador.map(j => { const w = D.wellness_diario.find(x=>x.jugador_id===j.id && x.fecha===diaSel) || {};
+      return `<tr><td><b>${j.dorsal??""}</b> ${esc(nombre(j))}</td>${campos.map(([k])=>`<td class="n"><input type="number" min="1" max="5" data-j="${j.id}" data-k="${k}" value="${w[k]??""}"></td>`).join("")}</tr>`;
+    }).join("")}
+  </table></div>`;
+}
+async function guardarDiario(){
+  const val = {};
+  document.querySelectorAll("#app input[data-k]").forEach(i => { (val[i.dataset.j] ??= {})[i.dataset.k] = i.value===""?null:+i.value; });
+  const filas = Object.entries(val).filter(([,x]) => Object.values(x).every(v=>v!=null)).map(([jid,x]) => ({ jugador_id:+jid, fecha:diaSel, ...x }));
+  let r = await sb.from("wellness_diario").delete().eq("fecha", diaSel);
+  if (!r.error && filas.length) r = await sb.from("wellness_diario").insert(filas);
+  if (r.error) return toast("No se pudo guardar: " + r.error.message);
+  toast(`Guardado (${filas.length} jugadores)`); await cargar(); render();
+}
+
+/* =====================================================================
+   JUGADORES
+   ===================================================================== */
+function vJugadores(){
+  const ed = puedeEditar() ? "" : "disabled";
+  const tot = jid => D.juega.filter(g=>g.jugador_id===jid).reduce((a,g)=>({pj:a.pj+1,g:a.g+g.goles,a:a.a+g.asistencias,t:a.t+g.tarjetas_amarillas+g.tarjetas_rojas}),{pj:0,g:0,a:0,t:0});
+  $("#app").innerHTML = `${candado()}
+  <div class="card"><h2>Añadir jugador</h2><div class="row">
+    <label>Nombre<input id="jN"></label><label>Apellidos<input id="jA"></label>
+    <label>Dorsal<input type="number" id="jD" min="1" max="99"></label>
+    <label>Posición<select id="jP">${POSICIONES.map(p=>`<option>${p}</option>`).join("")}</select></label>
+    <label>Edad<input type="number" id="jE" min="5" max="60"></label>
+    <button class="btn" ${ed} onclick="nuevoJugador()">Guardar</button></div></div>
+  <div class="card scroll"><h2>Plantilla</h2><table>
+    <tr><th class="n">Dorsal</th><th>Jugador</th><th>Posición</th><th class="n">Edad</th><th class="n">PJ</th><th class="n">Goles</th><th class="n">Asist.</th><th class="n">Tarjetas</th><th></th></tr>
+    ${D.jugador.map(j => { const t = tot(j.id); return `<tr><td class="n"><b>${j.dorsal??""}</b></td><td>${esc(nombre(j))}</td><td>${esc(j.posicion||"")}</td>
+      <td class="n">${j.edad??"–"}</td><td class="n">${t.pj}</td><td class="n">${t.g}</td><td class="n">${t.a}</td><td class="n">${t.t}</td>
+      <td><button class="btn small ghost" ${ed} onclick="borrar('jugador',${j.id})">Borrar</button></td></tr>`; }).join("")}
+  </table></div>`;
+}
+function nuevoJugador(){
+  if (!$("#jN").value.trim() || !$("#jA").value.trim()) return toast("Nombre y apellidos son obligatorios");
+  guardar(sb.from("jugador").insert({ nombre:$("#jN").value.trim(), apellidos:$("#jA").value.trim(), dorsal:num("#jD"), posicion:$("#jP").value, edad:num("#jE") }), "Jugador añadido");
+}
+
+init();
+</script>
+</body>
+</html>

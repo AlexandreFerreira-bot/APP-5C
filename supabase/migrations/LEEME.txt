@@ -1,0 +1,1 @@
+Aquí irán los cambios posteriores a schema.sql (un archivo .sql por cambio, con fecha en el nombre).
