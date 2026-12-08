@@ -212,7 +212,10 @@ const TABS = [["planificar","Planificar"],["liga","Liga y clasificación"],["ses
 function pintarTabs(){
   $("#tabs").innerHTML = TABS.map(([k,t]) => `<button class="${k===tab?"on":""}" onclick="irA('${k}')">${t}</button>`).join("");
 }
-function irA(k){ tab = k; pintarTabs(); render(); }
+function irA(k){ tab = k; if (location.hash !== "#" + k) history.replaceState(null, "", "#" + k); pintarTabs(); render(); }
+// Enlaces directos a cada pestaña: .../APP-5C/#liga, #jugadores, #stats…
+{ const h = location.hash.slice(1); if (TABS.some(([k]) => k === h)) tab = h; }
+addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h !== tab && TABS.some(([k]) => k === h)) irA(h); });
 function render(){
   if (!sb) return;
   if (chart) { chart.destroy(); chart = null; }
