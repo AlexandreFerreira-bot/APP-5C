@@ -514,27 +514,31 @@ function vLiga(){
   const otros = D.partido_liga.filter(m => m.jornada === J);
   const huecos = Math.max(0, 6 - (nuestro ? 1 : 0) - otros.length);
   const rivales = D.equipo.filter(e => !e.es_nuestro).sort((a,b) => a.nombre.localeCompare(b.nombre));
-  const opts = sel => `<option value="">— elegir —</option>` + rivales.map(e => `<option value="${e.id}" ${e.id===sel?"selected":""}>${esc(e.nombre)}</option>`).join("");
+  // En cada fila se puede elegir cualquier equipo, también el nuestro: la fila con el 5 Coruña es nuestro partido
+  const todos = [...D.equipo].sort((a,b) => (b.es_nuestro - a.es_nuestro) || a.nombre.localeCompare(b.nombre));
+  const opts = sel => `<option value="">— elegir —</option>` + todos.map(e => `<option value="${e.id}" ${e.id===sel?"selected":""}>${e.es_nuestro?"★ ":""}${esc(e.nombre)}</option>`).join("");
   const enJ = new Set(partidosLiga().filter(x => x.jornada === J).flatMap(x => [x.local, x.visitante]));
   const descansa = D.equipo.filter(e => !enJ.has(e.id));
   const cla = clasificacion(J);
   const base = Math.max(0, ...D.equipo.map(e => e.jornada_base));
-  const filaOtro = (m = {}) => `<tr class="ml" data-id="${m.id ?? ""}">
-      <td><select data-c="equipo_local_id" style="min-width:200px">${opts(m.equipo_local_id)}</select></td>
-      <td class="n"><input type="number" min="0" data-c="goles_local" value="${nm(m.goles_local)}"></td>
+  const fila = (m = {}, p = null) => {
+    // m: partido de otros equipos (partido_liga) · p: nuestro partido (tabla partido)
+    let l = m.equipo_local_id, v = m.equipo_visitante_id, gl = m.goles_local, gv = m.goles_visitante;
+    if (p) { const loc = p.condicion !== "visitante";
+      l = loc ? nos?.id : p.equipo_id; v = loc ? p.equipo_id : nos?.id;
+      gl = loc ? p.goles_a_favor : p.goles_en_contra; gv = loc ? p.goles_en_contra : p.goles_a_favor; }
+    return `<tr class="ml" data-id="${m.id ?? ""}" data-pid="${p?.id ?? ""}" style="${p ? "background:var(--rojo-claro);font-weight:600" : ""}">
+      <td><select data-c="equipo_local_id" style="min-width:170px;max-width:240px">${opts(l)}</select></td>
+      <td class="n"><input type="number" min="0" data-c="goles_local" value="${nm(gl)}"></td>
       <td class="n">–</td>
-      <td class="n"><input type="number" min="0" data-c="goles_visitante" value="${nm(m.goles_visitante)}"></td>
-      <td><select data-c="equipo_visitante_id" style="min-width:200px">${opts(m.equipo_visitante_id)}</select></td>
-      <td>${m.id ? `<button class="btn small ghost" onclick="borrarPartidoLiga(${m.id})">✕</button>` : ""}</td></tr>`;
-  let filaNuestro = "";
-  if (nuestro) {
-    const loc = nuestro.condicion !== "visitante";
-    const gN = `<input type="number" min="0" id="nGF" value="${nm(nuestro.goles_a_favor)}">`, gR = `<input type="number" min="0" id="nGC" value="${nm(nuestro.goles_en_contra)}">`;
-    filaNuestro = `<tr style="background:var(--rojo-claro);font-weight:600">
-      <td>${esc(loc ? nos?.nombre : nuestro.rival)}</td><td class="n">${loc ? gN : gR}</td><td class="n">–</td><td class="n">${loc ? gR : gN}</td>
-      <td>${esc(loc ? nuestro.rival : nos?.nombre)}</td>
-      <td><button class="btn small ghost" onclick="irRegistrar(${nuestro.id})">Jugadores</button></td></tr>`;
-  }
+      <td class="n"><input type="number" min="0" data-c="goles_visitante" value="${nm(gv)}"></td>
+      <td><select data-c="equipo_visitante_id" style="min-width:170px;max-width:240px">${opts(v)}</select></td>
+      <td style="white-space:nowrap">${p ? `<input type="date" data-c="fecha" value="${nm(p.fecha)}" title="Fecha de nuestro partido">
+          <button class="btn small ghost" onclick="irRegistrar(${p.id})">Jugadores</button>` : ""}
+        ${m.id || p ? `<button class="btn small ghost" onclick="quitarFila(${m.id ?? "null"},${p?.id ?? "null"})" title="Quitar este partido">✕</button>` : ""}</td></tr>`;
+  };
+  const filaNuestro = nuestro ? fila({}, nuestro) : "";
+  const filaOtro = m => fila(m);
   $("#app").innerHTML = `
   <div class="card">
     <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px">
@@ -547,11 +551,12 @@ function vLiga(){
     </div>
     <div class="scroll"><table>
       <tr><th>Local</th><th class="n">Goles</th><th class="n"></th><th class="n">Goles</th><th>Visitante</th><th></th></tr>
-      ${filaNuestro}${otros.map(filaOtro).join("")}${Array.from({length: huecos}, () => filaOtro()).join("")}
+      ${filaNuestro}${otros.map(filaOtro).join("")}${Array.from({length: huecos}, () => fila()).join("")}
     </table></div>
     <p><b>Descansa:</b> ${descansa.length === 1 ? esc(descansa[0].nombre) : descansa.length === 0 ? "—" : `<span class="muted">faltan partidos por meter (${descansa.length} equipos sin partido)</span>`}</p>
     <p class="row" style="margin:0"><button class="btn" onclick="guardarJornadaLiga(${J})">Guardar jornada ${J}</button></p>
-    <p class="muted">${nuestro ? "Nuestro partido está en rojo; sus fecha, hora y rival se cambian en «Nuestro calendario». " : "Esta jornada no tenemos partido fijado. "}Pon los 6 partidos con su resultado: la clasificación se actualiza sola.</p>
+    <p class="muted">Nuestro partido va en rojo: puedes cambiar el rival, si jugamos en casa o fuera (pon ★ 5 Coruña a la izquierda o a la derecha), el resultado y la fecha.
+      ${nuestro ? "" : "Esta jornada no tenemos partido: si jugamos, elige ★ 5 Coruña en una fila vacía. "}Pon los 6 partidos con su resultado y la clasificación se actualiza sola.</p>
   </div>
   <div class="card"><h2>Clasificación tras la jornada ${J}</h2>
     ${J < base ? `<p class="banner">La clasificación de partida es de la jornada ${base}. Para ver jornadas anteriores habría que meter sus resultados y poner la partida a 0.</p>` : ""}
@@ -595,21 +600,47 @@ function vLiga(){
 const valFila = tr => Object.fromEntries([...tr.querySelectorAll("[data-c]")].map(i => [i.dataset.c,
   i.type==="number" || i.dataset.c.endsWith("_id") ? (i.value===""?null:+i.value) : (i.value.trim()||null)]));
 async function guardarJornadaLiga(J){
-  const nuestro = D.partido.find(p => p.jornada === J);
-  if (nuestro) {
-    const gf = $("#nGF").value, gc = $("#nGC").value;
-    const r = await sb.from("partido").update({ goles_a_favor: gf===""?null:+gf, goles_en_contra: gc===""?null:+gc }).eq("id", nuestro.id);
-    if (r.error) return toast("No se pudo guardar nuestro partido: " + r.error.message);
+  const nos = NUESTRO()?.id, filas = [...document.querySelectorAll("tr.ml")].map(tr => ({ tr, v: valFila(tr), id: +tr.dataset.id || null, pid: +tr.dataset.pid || null }))
+    .filter(f => f.v.equipo_local_id || f.v.equipo_visitante_id);
+  for (const f of filas) {
+    if (!f.v.equipo_local_id || !f.v.equipo_visitante_id) return toast("En cada partido elige el equipo local y el visitante");
+    if (f.v.equipo_local_id === f.v.equipo_visitante_id) return toast("Un equipo no puede jugar contra sí mismo");
   }
-  for (const tr of document.querySelectorAll("tr.ml")) {
-    const v = valFila(tr), id = +tr.dataset.id || null;
-    if (!v.equipo_local_id && !v.equipo_visitante_id) continue;
-    if (!v.equipo_local_id || !v.equipo_visitante_id) return toast("En cada partido elige el equipo local y el visitante");
-    if (v.equipo_local_id === v.equipo_visitante_id) return toast("Un equipo no puede jugar contra sí mismo");
-    const r = id ? await sb.from("partido_liga").update(v).eq("id", id) : await sb.from("partido_liga").insert({ ...v, jornada: J });
+  const usados = filas.flatMap(f => [f.v.equipo_local_id, f.v.equipo_visitante_id]);
+  if (new Set(usados).size !== usados.length) return toast("Un equipo aparece dos veces en la misma jornada");
+  for (const f of filas) {
+    const { equipo_local_id: l, equipo_visitante_id: v, goles_local: gl, goles_visitante: gv } = f.v;
+    let r;
+    if (l === nos || v === nos) {
+      // Es nuestro partido → tabla partido
+      const loc = l === nos;
+      const datos = { equipo_id: loc ? v : l, condicion: loc ? "local" : "visitante",
+        goles_a_favor: loc ? gl : gv, goles_en_contra: loc ? gv : gl };
+      if (loc) datos.lugar = "Novo Mesoiro";
+      if (f.v.fecha) datos.fecha = f.v.fecha;
+      if (f.pid) r = await sb.from("partido").update(datos).eq("id", f.pid);
+      else {
+        // Fecha por defecto: una semana después de nuestro partido anterior
+        const ant = D.partido.filter(p => p.jornada && p.jornada < J).sort((a,b) => b.jornada - a.jornada)[0];
+        datos.fecha ??= ant ? new Date(new Date(ant.fecha + "T12:00").getTime() + 7 * 86400000 * (J - ant.jornada)).toISOString().slice(0,10) : new Date().toISOString().slice(0,10);
+        r = await sb.from("partido").insert({ ...datos, jornada: J });
+        if (!r.error && f.id) r = await sb.from("partido_liga").delete().eq("id", f.id);
+      }
+    } else {
+      const datos = { equipo_local_id: l, equipo_visitante_id: v, goles_local: gl, goles_visitante: gv };
+      if (f.pid) { toast("Para quitar nuestro partido usa la ✕ de su fila"); return; }
+      r = f.id ? await sb.from("partido_liga").update(datos).eq("id", f.id) : await sb.from("partido_liga").insert({ ...datos, jornada: J });
+    }
     if (r.error) return toast(/unique|duplicate/i.test(r.error.message) ? "Un equipo aparece dos veces en la misma jornada" : "No se pudo guardar: " + r.error.message);
   }
   toast(`Jornada ${J} guardada`); await cargar(); render();
+}
+function quitarFila(id, pid){
+  if (pid) {
+    if (!confirm("¿Quitar nuestro partido de esta jornada? Se borrarán también los datos de los jugadores de ese partido (wellness, RPE, minutos, goles…).")) return;
+    return guardar(sb.from("partido").delete().eq("id", pid), "Nuestro partido quitado");
+  }
+  borrarPartidoLiga(id);
 }
 function borrarPartidoLiga(id){
   if (!confirm("¿Quitar este partido de la jornada?")) return;
