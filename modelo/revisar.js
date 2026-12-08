@@ -1,0 +1,18 @@
+// Comprueba modelo-er.json con las mismas reglas de revisión del Editor E-R.  Uso: node modelo/revisar.js modelo/modelo-er.json
+let S;
+const nrm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');
+const qn=x=>`«${x.nombre||'sin nombre'}»`;
+function refAttr(a,pk,E){const n=nrm(a),p=nrm(pk),e=nrm(E.nombre);if(!(n===p||(p&&n.includes(p))||(e&&n.includes(e))))return false;if(e&&n.includes(e))return true;return !S.entidades.some(o=>o!==E&&nrm(o.nombre)&&n.includes(nrm(o.nombre)));}
+const fks=o=>o.foranea||[];const hasPk=E=>(E.clave||[]).length>0;
+const refs=(o,E)=>hasPk(E)&&E.clave.every(pk=>fks(o).some(a=>refAttr(a,pk,E)));
+const pkRefs=(o,E)=>hasPk(E)&&E.clave.every(pk=>(o.clave||[]).some(a=>fks(o).includes(a)&&refAttr(a,pk,E)));
+function ruleChecks(r,out){const [c1,c2]=r.conexiones;const A=S.entidades.find(e=>e.id===c1.entidad),B=S.entidades.find(e=>e.id===c2.entidad);if(!A||!B)return;if(A===B){out.push('reflexiva no comprobada');return}
+const R=qn(r),muchos=c=>c.cardinalidad!=='1';const otra=S.correspondencias.some(o=>o!==r&&o.conexiones.some(c=>c.entidad===A.id)&&o.conexiones.some(c=>c.entidad===B.id));
+const sinTablaRombo=pre=>{if(r.atributos.length)out.push(`${R} ${pre}: no se convierte en tabla, así que el rombo no debe llevar ningún atributo.`)};
+const tabla=(motivo,checks)=>{if(!r.atributos.length){out.push(`La correspondencia ${R} ${motivo}, así que se convierte en tabla, pero no tiene atributos: le faltan al menos las claves.`);return}[A,B].forEach(E=>{if(hasPk(E)&&!refs(r,E))out.push(`${R} ${motivo}: su tabla necesita la clave de ${qn(E)} como clave foránea.`)});checks();};
+if(muchos(c1)&&muchos(c2)){tabla('es N:M',()=>{if(hasPk(A)&&hasPk(B)&&!(pkRefs(r,A)&&pkRefs(r,B)))out.push(`${R} es N:M: la clave primaria de su tabla debe estar formada por las claves de ${qn(A)} y ${qn(B)} juntas.`)});if(!otra)[[A,B],[B,A]].forEach(([X,Y])=>{if(refs(X,Y))out.push(`${R} es N:M: la clave de ${qn(Y)} no va como clave foránea en ${qn(X)}, sino en la tabla de la correspondencia.`)});}
+else if(muchos(c1)!==muchos(c2)){const [N,O,cN]=muchos(c1)?[A,B,c1]:[B,A,c2];if(cN.obligatoria){if(hasPk(O)&&!refs(N,O))out.push(`${R} es 1:N con ${qn(N)} obligatoria: ${qn(N)} debe llevar la clave de ${qn(O)} como clave foránea.`);sinTablaRombo(`es 1:N con ${qn(N)} obligatoria`);}else{const motivo=`es 1:N con ${qn(N)} opcional`;tabla(motivo,()=>{if(pkRefs(r,O))out.push(`${R} es 1:N: la clave primaria de su tabla es solo la clave de ${qn(N)}.`);else if(hasPk(N)&&!pkRefs(r,N))out.push(`${R} ${motivo}: la clave primaria de su tabla debe ser la clave de ${qn(N)}.`)});if(!otra&&refs(N,O))out.push(`${R} ${motivo}: la clave de ${qn(O)} no va en ${qn(N)}, porque quedaría vacía en los ejemplares sin pareja. Va en la tabla de la correspondencia.`)}}
+else out.push(`${R} 1:1 (no comprobada aquí)`);}
+function review(m){S=m;const out=[];S.entidades.forEach(e=>{if(!e.atributos.length)out.push(`La entidad «${e.nombre}» no tiene atributos.`);else if(!(e.clave||[]).length)out.push(`La entidad «${e.nombre}» no tiene clave primaria.`);if(!S.correspondencias.some(r=>r.conexiones.some(c=>c.entidad===e.id)))out.push(`La entidad «${e.nombre}» no participa en ninguna correspondencia.`)});S.correspondencias.forEach(r=>{if(r.conexiones.length<2)out.push(`«${r.nombre}» necesita dos conexiones.`);else if(r.conexiones.length===2)ruleChecks(r,out)});return out}
+module.exports=review;
+if(require.main===module){const m=JSON.parse(require('fs').readFileSync(process.argv[2]));const o=review(m);console.log(o.length?o.join('\n'):`OK: ${m.entidades.length} entidades y ${m.correspondencias.length} correspondencias, sin avisos.`)}

@@ -1,39 +1,46 @@
 # Quinto Dato · 5 Coruña FS
 
-App para el **5 Coruña Fútbol Sala** que registra partidos, entrenamientos y tareas, y el seguimiento de cada jugador: **wellness pre**, **RPE**, **datos físicos** (minutos y sprints), **wellness diario** y **carga UA** (RPE × minutos).
+App para el **5 Coruña Fútbol Sala**: liga (26 jornadas y clasificación), partidos, entrenamientos y tareas, y el seguimiento de cada jugador: **wellness pre**, **RPE**, **minutos y sprints**, **wellness diario** y **carga UA** (RPE × minutos).
 
-Proyecto de la asignatura *Tecnología en la Actividad Física y el Deporte* (CAFyD – INEF A Coruña).
+Proyecto de *Tecnología en la Actividad Física y el Deporte* (CAFyD – INEF A Coruña).
+
+- **App:** https://alexandreferreira-bot.github.io/APP-5C/ (solo con usuario: los datos son de menores)
+- **Modelo E-R:** `modelo/modelo-er.json`, hecho con el Editor E-R (6 entidades, 5 correspondencias, sin avisos)
+
+## Cómo está todo conectado
+
+```
+Editor E-R ──JSON──▶ GitHub (modelo/modelo-er.json) ──▶ Supabase (mismas tablas) ◀── App (index.html en GitHub Pages)
+      ▲                                                                                   │
+      └──────────────── Claude edita el modelo, la base de datos y el código ◀─────────────┘
+```
 
 ## Estructura
 
 ```
-index.html               La app completa (HTML + JS). Se publica con GitHub Pages.
-supabase/archivar_v1.sql Guarda las tablas antiguas como *_v1 (no borra nada)
-supabase/schema.sql      Creación de tablas, relaciones, vista carga_ua y seguridad (RLS)
-supabase/seed.sql        Datos de prueba FICTICIOS (opcional)
-supabase/migrations/     Cambios posteriores de la base de datos
-modelo/modelo-ec.json    Modelo Entidad-Correspondencia en JSON
-REGISTRO.md              Qué está hecho y qué falta
+index.html                    La app completa (HTML + JS)
+modelo/modelo-er.json         Modelo E-R en el formato del Editor E-R
+modelo/revisar.js             Comprueba el JSON con las reglas de revisión del editor
+supabase/schema.sql           Paso a tablas del modelo (para un proyecto vacío)
+supabase/seed.sql             Datos de prueba FICTICIOS
+supabase/migrations/          Cambios aplicados a la base de datos real
+REGISTRO.md                   Checklist: hecho y pendiente
 ```
 
-## Tablas (Supabase)
+## Del modelo a las tablas
 
-| Tabla | Viene de | Qué guarda |
+| Modelo E-R | Tipo | Tabla en Supabase |
 |---|---|---|
-| `jugador` | entidad | nombre, apellidos, dorsal, posición, edad |
-| `partido` | entidad | fecha, hora, lugar, rival, condición, goles a favor / en contra |
-| `entrenamiento` | entidad | fecha, hora, lugar, objetivo |
-| `tarea` | entidad | nombre, parte, duración, intensidad |
-| `juega` | M:N jugador–partido | goles, asistencias, tarjetas |
-| `tiene` | M:N entrenamiento–tarea | orden de la tarea |
-| `wellness_pre` | 1:N (VALORA + CONLLEVA) | cansancio, dolor muscular, fatiga |
-| `rpe` | 1:N (PUNTÚA + CONLLEVA) | esfuerzo percibido 1-10 |
-| `datos_fisicos` | 1:N (REGISTRA + CONLLEVA) | minutos, sprints |
-| `wellness_diario` | 1:N (RELLENA) | fatiga, sueño, dolor, estrés, ánimo |
-| `carga_ua` (vista) | calculada | RPE × minutos por jugador y sesión |
+| JUGADOR, EQUIPO, PARTIDO, ENTRENAMIENTO, TAREA, WELLNESS_DIARIO | entidades | una tabla cada una |
+| SE_ENFRENTA (Equipo 1:N Partido) | 1:N obligatoria | `equipo_id` en `partido` |
+| RELLENA (Jugador 1:N Wellness_diario) | 1:N obligatoria | `jugador_id` en `wellness_diario` |
+| JUEGA (Jugador N:M Partido) | N:M | `juega`: goles, asistencias, tarjetas, wellness pre, RPE, minutos, sprints |
+| ENTRENA (Jugador N:M Entrenamiento) | N:M | `entrena`: wellness pre, RPE, minutos, sprints |
+| TIENE (Entrenamiento N:M Tarea) | N:M | `tiene`: orden |
+| carga UA | dato derivado | vista `carga_ua` |
 
 ## Seguridad
 
-- Cualquiera con la URL puede **consultar** (los datos son ficticios).
-- Para **añadir, editar o borrar** hay que iniciar sesión (usuarios creados en Supabase → Authentication).
-- En `index.html` solo va la clave pública `anon`. La clave `service_role` / `secret` **nunca** se sube.
+- Sin iniciar sesión no se ve ningún dato. Usuarios en Supabase → Authentication.
+- En `index.html` solo va la clave pública (publishable). La clave secreta nunca se sube.
+- Los datos reales solo están en Supabase; en GitHub solo hay datos ficticios.

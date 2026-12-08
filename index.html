@@ -94,7 +94,8 @@ const bienDia = w => w ? Math.round(((w.fatiga + w.calidad_sueno + w.dolor_muscu
 /* ---------- Estado ---------- */
 let sb = null, user = null, tab = "planificar", chart = null;
 const D = {}; // datos cargados
-const TABLAS = ["jugador","partido","entrenamiento","tarea","juega","tiene","wellness_pre","rpe","datos_fisicos","wellness_diario","clasificacion"];
+// Tablas del modelo E-R (mismas que el JSON del Editor E-R en modelo/modelo-er.json)
+const TABLAS = ["jugador","equipo","partido","entrenamiento","tarea","juega","entrena","tiene","wellness_diario"];
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -133,6 +134,13 @@ async function cargar(){
   const res = await Promise.all(TABLAS.map(t => sb.from(t).select("*")));
   res.forEach((r, i) => { if (r.error) { toast("Error al leer " + TABLAS[i]); console.error(r.error); } D[TABLAS[i]] = r.data || []; });
   D.jugador.sort((a,b) => (a.dorsal ?? 99) - (b.dorsal ?? 99));
+  // Vistas de ayuda: nombre del rival, clasificación y datos de cada participación
+  D.partido.forEach(p => p.rival = D.equipo.find(e => e.id === p.equipo_id)?.nombre ?? "?");
+  D.clasificacion = D.equipo.map(e => ({ ...e, equipo: e.nombre }));
+  const part = [...D.juega.map(r => ({ ...r, entrenamiento_id: null })), ...D.entrena.map(r => ({ ...r, partido_id: null }))];
+  D.wellness_pre  = part.filter(r => r.cansancio != null);
+  D.rpe           = part.filter(r => r.esfuerzo_percibido != null);
+  D.datos_fisicos = part.filter(r => r.minutos != null);
 }
 
 /* ---------- Usuario ---------- */
@@ -150,7 +158,7 @@ const puedeEditar = () => !!user;
 const candado = () => puedeEditar() ? "" : `<p class="muted">🔒 Inicia sesión (botón <b>Entrar</b>) para guardar cambios.</p>`;
 
 /* ---------- Pestañas ---------- */
-const TABS = [["planificar","Planificar"],["liga","Liga y clasificación"],["sesiones","Partidos y entrenos"],["registrar","Registrar sesión"],["diario","Wellness diario"],["jugadores","Jugadores"]];
+const TABS = [["planificar","Planificar"],["liga","Liga y clasificación"],["sesiones","Partidos y entrenos"],["registrar","Registrar sesión"],["diario","Wellness diario"],["jugadores","Jugadores"],["modelo","Modelo E-R"]];
 function pintarTabs(){
   $("#tabs").innerHTML = TABS.map(([k,t]) => `<button class="${k===tab?"on":""}" onclick="irA('${k}')">${t}</button>`).join("");
 }
@@ -160,7 +168,7 @@ function render(){
   if (chart) { chart.destroy(); chart = null; }
   if (!user) return vLogin();
   pintarTabs();
-  ({planificar:vPlanificar, liga:vLiga, sesiones:vSesiones, registrar:vRegistrar, diario:vDiario, jugadores:vJugadores})[tab]();
+  ({planificar:vPlanificar, liga:vLiga, sesiones:vSesiones, registrar:vRegistrar, diario:vDiario, jugadores:vJugadores, modelo:vModelo})[tab]();
 }
 
 /* ---------- Utilidades de sesiones ---------- */
@@ -326,7 +334,7 @@ function vLiga(){
     <div class="scroll"><table id="claT">
       <tr><th class="n">#</th><th>Equipo</th><th class="n">Pts</th><th class="n">PJ</th><th class="n">PG</th><th class="n">PE</th><th class="n">PP</th><th class="n">GF</th><th class="n">GC</th><th class="n">DG</th><th></th></tr>
       ${cla.map((c,i) => `<tr data-id="${c.id}" style="${c.es_nuestro?"background:#fff4e5;font-weight:600":""}">
-        <td class="n">${i+1}</td><td><input data-c="equipo" value="${esc(c.equipo)}" style="width:100%;min-width:220px"></td>
+        <td class="n">${i+1}</td><td><input data-c="nombre" value="${esc(c.equipo)}" style="width:100%;min-width:220px"></td>
         ${["puntos","pj","pg","pe","pp","gf","gc"].map(k => `<td class="n"><input type="number" min="0" data-c="${k}" value="${nm(c[k])}"></td>`).join("")}
         <td class="n">${c.gf!=null && c.gc!=null ? c.gf-c.gc : "–"}</td>
         <td><button class="btn small ghost" onclick="borrarEquipo(${c.id})">✕</button></td></tr>`).join("")}
@@ -366,6 +374,9 @@ async function guardarJornada(n){
     if (id && confirm(`¿Quitar el partido de la jornada ${n}? Se borrarán también sus datos.`)) return guardar(sb.from("partido").delete().eq("id", id), "Jornada vaciada");
     return toast("Pon al menos la fecha y el rival");
   }
+  const eq = D.equipo.find(e => e.nombre.toLowerCase() === v.rival.toLowerCase());
+  if (!eq) return toast("Ese rival no está en la clasificación: añádelo primero con «+ Añadir equipo»");
+  v.equipo_id = eq.id; delete v.rival;
   v.lugar = v.condicion === "local" ? "Novo Mesoiro" : (D.partido.find(p=>p.id===id)?.lugar ?? null);
   guardar(id ? sb.from("partido").update(v).eq("id", id) : sb.from("partido").insert({ ...v, jornada: n }), `Jornada ${n} guardada`);
 }
@@ -373,20 +384,20 @@ function irRegistrar(pid){ sesSel = "p" + pid; irA("registrar"); }
 async function guardarClasificacion(){
   for (const tr of document.querySelectorAll("#claT tr[data-id]")) {
     const v = valFila(tr);
-    if (!v.equipo) return toast("Hay un equipo sin nombre");
+    if (!v.nombre) return toast("Hay un equipo sin nombre");
     ["puntos","pj","pg","pe","pp"].forEach(k => v[k] ??= 0);
-    const { error } = await sb.from("clasificacion").update(v).eq("id", +tr.dataset.id);
+    const { error } = await sb.from("equipo").update(v).eq("id", +tr.dataset.id);
     if (error) return toast("No se pudo guardar: " + error.message);
   }
   toast("Clasificación guardada"); await cargar(); render();
 }
 function nuevoEquipo(){
   const n = prompt("Nombre del equipo"); if (!n?.trim()) return;
-  guardar(sb.from("clasificacion").insert({ equipo: n.trim() }), "Equipo añadido");
+  guardar(sb.from("equipo").insert({ nombre: n.trim() }), "Equipo añadido");
 }
 function borrarEquipo(id){
   if (!confirm("¿Quitar este equipo de la clasificación?")) return;
-  guardar(sb.from("clasificacion").delete().eq("id", id), "Equipo quitado");
+  guardar(sb.from("equipo").delete().eq("id", id), "Equipo quitado (si tiene partidos, primero cambia esos partidos de rival)");
 }
 function recalcularNuestro(){
   const nos = D.clasificacion.find(c => c.es_nuestro); if (!nos) return toast("No hay fila marcada como nuestra");
@@ -395,7 +406,7 @@ function recalcularNuestro(){
   const v = { pj: jug.length, pg, pe, pp: jug.length - pg - pe, puntos: pg*3 + pe,
               gf: jug.reduce((a,p)=>a+p.goles_a_favor,0), gc: jug.reduce((a,p)=>a+p.goles_en_contra,0) };
   if (!confirm(`${nos.equipo}: ${v.pj} PJ, ${v.pg} PG, ${v.pe} PE, ${v.pp} PP, ${v.gf}-${v.gc}, ${v.puntos} puntos. ¿Guardar?`)) return;
-  guardar(sb.from("clasificacion").update(v).eq("id", nos.id), "Nuestra fila actualizada");
+  guardar(sb.from("equipo").update(v).eq("id", nos.id), "Nuestra fila actualizada");
 }
 
 /* =====================================================================
@@ -439,23 +450,20 @@ async function guardarSesion(){
   document.querySelectorAll("#app input[data-k]").forEach(i => {
     (val[i.dataset.j] ??= {})[i.dataset.k] = i.value === "" ? null : +i.value;
   });
-  const base = jid => ({ jugador_id:+jid, partido_id: tipo==="p"?sid:null, entrenamiento_id: tipo==="e"?sid:null });
-  const wp=[], rp=[], df=[], jg=[];
-  for (const [jid, x] of Object.entries(val)) {
-    if (x.cansancio!=null && x.dolor_muscular!=null && x.fatiga!=null) wp.push({...base(jid), cansancio:x.cansancio, dolor_muscular:x.dolor_muscular, fatiga:x.fatiga});
-    if (x.esfuerzo_percibido!=null) rp.push({...base(jid), esfuerzo_percibido:x.esfuerzo_percibido});
-    if (x.minutos!=null) df.push({...base(jid), minutos:x.minutos, sprints:x.sprints});
-    if (tipo==="p" && [x.goles,x.asistencias,x.tarjetas_amarillas,x.tarjetas_rojas].some(v=>v!=null))
-      jg.push({ jugador_id:+jid, partido_id:sid, goles:x.goles||0, asistencias:x.asistencias||0, tarjetas_amarillas:x.tarjetas_amarillas||0, tarjetas_rojas:x.tarjetas_rojas||0 });
-  }
-  // Se reemplazan los registros de ESTA sesión (no se toca ninguna otra)
-  const pasos = [["wellness_pre",wp],["rpe",rp],["datos_fisicos",df]];
-  if (tipo==="p") pasos.push(["juega",jg]);
-  for (const [t, filas] of pasos) {
-    let r = await sb.from(t).delete().eq(t==="juega"?"partido_id":col, sid);
-    if (!r.error && filas.length) r = await sb.from(t).insert(filas);
-    if (r.error) { console.error(r.error); return toast(`Error en ${t}: ${r.error.message}`); }
-  }
+  // Cada jugador que participa es UNA fila de JUEGA (partido) o ENTRENA (entreno)
+  const tabla = tipo === "p" ? "juega" : "entrena";
+  const campos = ["cansancio","dolor_muscular","fatiga","esfuerzo_percibido","minutos","sprints"];
+  if (tipo === "p") campos.push("goles","asistencias","tarjetas_amarillas","tarjetas_rojas");
+  const filas = Object.entries(val).filter(([,x]) => campos.some(k => x[k] != null)).map(([jid, x]) => {
+    const f = { jugador_id: +jid, [col]: sid };
+    campos.forEach(k => f[k] = x[k] ?? null);
+    if (tipo === "p") ["goles","asistencias","tarjetas_amarillas","tarjetas_rojas"].forEach(k => f[k] ??= 0);
+    return f;
+  });
+  // Se reemplazan solo las filas de ESTA sesión
+  let r = await sb.from(tabla).delete().eq(col, sid);
+  if (!r.error && filas.length) r = await sb.from(tabla).insert(filas);
+  if (r.error) { console.error(r.error); return toast(`No se pudo guardar: ${r.error.message}`); }
   toast("Sesión guardada"); await cargar(); render();
 }
 
@@ -486,6 +494,44 @@ async function guardarDiario(){
   if (!r.error && filas.length) r = await sb.from("wellness_diario").insert(filas);
   if (r.error) return toast("No se pudo guardar: " + r.error.message);
   toast(`Guardado (${filas.length} jugadores)`); await cargar(); render();
+}
+
+/* =====================================================================
+   MODELO E-R — lee el JSON del Editor E-R guardado en GitHub (modelo/modelo-er.json)
+   y comprueba que cada tabla existe en Supabase
+   ===================================================================== */
+const EDITOR_ER = "https://claude.ai/artifact/FZrMKiUaCnzcHdhkwUMNUW";
+const REPO = "https://github.com/AlexandreFerreira-bot/APP-5C";
+async function vModelo(){
+  $("#app").innerHTML = `<p class="muted">Cargando el modelo…</p>`;
+  let m;
+  try { m = await (await fetch("modelo/modelo-er.json", { cache: "no-store" })).json(); }
+  catch (e) { $("#app").innerHTML = `<div class="banner">No se pudo leer <code>modelo/modelo-er.json</code>.</div>`; return; }
+  const tablaDe = n => n.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const enBD = n => TABLAS.includes(tablaDe(n));
+  const attrs = o => o.atributos.map(a => {
+    const pk = (o.clave||[]).includes(a), fk = (o.foranea||[]).includes(a);
+    return `<li style="${fk?"color:var(--bad)":""}">${pk?`<u>${esc(a)}</u>`:esc(a)}</li>`; }).join("");
+  const nomE = id => m.entidades.find(e => e.id === id)?.nombre ?? "?";
+  $("#app").innerHTML = `
+  <div class="card"><h2>Modelo Entidad-Correspondencia</h2>
+    <p class="muted" style="margin-top:0">Este modelo está hecho con el <a href="${EDITOR_ER}" target="_blank">Editor E-R</a>, guardado en
+      <a href="${REPO}/blob/main/modelo/modelo-er.json" target="_blank">GitHub</a> y es el mismo que las tablas de Supabase que usa esta app.
+      Clave primaria <u>subrayada</u>, clave foránea <span style="color:var(--bad)">en rojo</span>.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px">
+      ${m.entidades.map(e => `<div style="border:2px solid var(--pri);border-radius:6px;padding:10px">
+        <b>${esc(e.nombre)}</b> ${enBD(e.nombre)?'<span class="tag">✓ tabla en Supabase</span>':''}
+        <ul style="margin:6px 0 0;padding-left:18px;font-family:ui-monospace,monospace;font-size:13px">${attrs(e)}</ul></div>`).join("")}
+    </div></div>
+  <div class="card"><h2>Correspondencias</h2><div class="scroll"><table>
+    <tr><th>Correspondencia</th><th>Une</th><th>Tipo</th><th>Atributos</th><th>¿Tabla propia?</th></tr>
+    ${m.correspondencias.map(r => { const c = r.conexiones;
+      return `<tr><td><b>${esc(r.nombre)}</b></td>
+        <td>${c.map(x => `${esc(nomE(x.entidad))} <span class="muted">(${x.cardinalidad}${x.obligatoria?", obligatoria":", opcional"})</span>`).join(" — ")}</td>
+        <td>${c.map(x => x.cardinalidad).join(":")}</td>
+        <td><ul style="margin:0;padding-left:18px;font-family:ui-monospace,monospace;font-size:13px">${attrs(r)}</ul></td>
+        <td>${r.atributos.length ? (enBD(r.nombre)?'<span class="tag">✓ tabla en Supabase</span>':'sí') : '<span class="muted">no (clave foránea en la entidad N)</span>'}</td></tr>`; }).join("")}
+  </table></div></div>`;
 }
 
 /* =====================================================================
