@@ -247,45 +247,133 @@ const ultimoJugado = () => [...D.partido]
   .sort((a,b) => b.fecha.localeCompare(a.fecha))[0];
 
 /* =====================================================================
-   PLANIFICAR — disponibilidad (de más a menos) + evolución de carga UA
+   PLANIFICAR — reúne wellness diario, wellness pre, RPE y datos físicos
+   de cada jugador para planificar el entrenamiento (como en la v8)
    ===================================================================== */
-function vPlanificar(){
-  const filas = D.jugador.map(j => {
+const OBJETIVOS = ["Ataque","Defensa","Transiciones","Balón parado","Recuperación"];
+// Tareas recomendadas (★) para cada objetivo, por palabras del nombre de la tarea
+const RECOMIENDA = {
+  "Ataque":       ["rondo","posesión","finalización","técnica","rueda"],
+  "Defensa":      ["activación","defensa","presión","reducido"],
+  "Transiciones": ["rondo","presión","finalización","condicionado"],
+  "Balón parado": ["activación","córner","falta","estrategia"],
+  "Recuperación": ["activación","técnica","compensatorio"],
+};
+let PLAN = null;
+function nuevoPlan(){
+  const man = new Date(Date.now() + 86400000).toISOString().slice(0,10);
+  PLAN = { fecha: man, hora: "19:00", lugar: "Barrio de las Flores", objetivo: "Ataque", tareas: null, conv: null };
+}
+const recomendada = (t, obj) => /calma|estiramiento/i.test(t.nombre) || (RECOMIENDA[obj] || []).some(k => t.nombre.toLowerCase().includes(k));
+const semaf = v => v == null ? "x" : v >= 70 ? "g" : v >= 50 ? "y" : "r";
+function estadoJugadores(){
+  const ultP = ultimoJugado();
+  return D.jugador.map(j => {
     const wp = ultimo(D.wellness_pre.filter(r => r.jugador_id===j.id));
     const wd = ultimo(D.wellness_diario.filter(r => r.jugador_id===j.id), "fecha");
     const rp = ultimo(D.rpe.filter(r => r.jugador_id===j.id));
-    const ultP = ultimoJugado();
-    const minP = ultP ? (D.datos_fisicos.find(d => d.jugador_id===j.id && d.partido_id===ultP.id)?.minutos ?? 0) : null;
-    const cs = cargas(j.id), ultUA = cs.at(-1)?.ua;
-    const wpM = bienPre(wp), wdM = bienDia(wd);
-    // Disponibilidad 0-100: media del bienestar de los dos wellness
-    const parts = [wpM, wdM].filter(v => v != null);
+    const jp = ultP ? D.juega.find(g => g.jugador_id===j.id && g.partido_id===ultP.id) : null;
+    const tem = D.juega.filter(g => g.jugador_id === j.id).reduce((a,g) => ({ min: a.min + (g.minutos||0), spr: a.spr + (g.sprints||0),
+      ua: a.ua + (g.esfuerzo_percibido && g.minutos ? g.esfuerzo_percibido * g.minutos : 0) }), { min:0, spr:0, ua:0 });
+    const wpM = bienPre(wp), wdM = bienDia(wd), parts = [wpM, wdM].filter(v => v != null);
     const disp = parts.length ? Math.round(parts.reduce((a,b)=>a+b,0) / parts.length) : null;
-    return { j, wpM, wdM, rpe: rp?.esfuerzo_percibido, minP, ultUA, disp };
+    return { j, wpM, wdM, wdF: wd?.fecha, disp, rpe: rp?.esfuerzo_percibido,
+      min: jp?.minutos ?? (ultP ? 0 : null), spr: jp?.sprints ?? (ultP ? 0 : null),
+      ua: jp?.esfuerzo_percibido && jp?.minutos ? jp.esfuerzo_percibido * jp.minutos : null, tem };
   }).sort((a,b) => (b.disp ?? -1) - (a.disp ?? -1));
-
+}
+function vPlanificar(){
+  if (!PLAN) nuevoPlan();
+  const est = estadoJugadores(), ultP = ultimoJugado();
+  const hoy = new Date().toISOString().slice(0,10);
+  const prox = D.partido.filter(p => p.fecha >= hoy).sort((a,b) => a.fecha.localeCompare(b.fecha))[0];
+  const cuenta = c => est.filter(e => semaf(e.disp) === c).length;
+  const rojos = est.filter(e => semaf(e.disp) === "r");
+  // Tareas y convocados por defecto: recomendadas del objetivo; todos menos los rojos
+  if (!PLAN.tareas) PLAN.tareas = new Set(D.tarea.filter(t => recomendada(t, PLAN.objetivo)).map(t => t.id));
+  if (!PLAN.conv) PLAN.conv = new Set(est.filter(e => semaf(e.disp) !== "r").map(e => e.j.id));
+  const tareasOrd = [...D.tarea].sort((a,b) => ["calentamiento","principal","vuelta a la calma"].indexOf(a.parte) - ["calentamiento","principal","vuelta a la calma"].indexOf(b.parte));
+  const minTot = D.tarea.filter(t => PLAN.tareas.has(t.id)).reduce((a,t) => a + (t.duracion||0), 0);
+  const aviso = est.some(e => semaf(e.disp) === "r" && PLAN.conv.has(e.j.id)) && D.tarea.some(t => PLAN.tareas.has(t.id) && t.intensidad === "alta");
+  const pct = v => v == null ? `<span class="pill x">–</span>` : `<span class="pill ${semaf(v)}">${v}%</span>`;
   $("#app").innerHTML = `
-  <div class="card"><h2>Disponibilidad de la plantilla <span class="muted">(de más a menos disponible)</span></h2>
-    <div class="scroll"><table>
-      <tr><th>Jugador</th><th class="n">Disp.</th><th class="n">Wellness pre</th><th class="n">Wellness diario</th>
-          <th class="n">RPE último</th><th class="n">Min. último partido</th><th class="n">Carga UA última</th></tr>
-      ${filas.map(f => `<tr>
-        <td><span class="dor">${f.j.dorsal ?? ""}</span>${esc(nombre(f.j))} <span class="muted">${esc(f.j.posicion||"")}</span></td>
-        <td class="n">${pill(f.disp)}</td>
-        <td class="n">${pill(f.wpM)}</td><td class="n">${pill(f.wdM)}</td>
-        <td class="n">${f.rpe ?? "–"}</td><td class="n">${f.minP ?? "–"}</td><td class="n"><b>${f.ultUA ?? "–"}</b></td></tr>`).join("")}
-    </table></div>
-    <p class="muted">Wellness en % de bienestar (verde ≥ 70 %, amarillo ≥ 50 %, rojo &lt; 50 %). Disponibilidad = media de los dos wellness.
-      Minutos del último partido jugado${ultimoJugado() ? ` (J${ultimoJugado().jornada ?? "?"} vs ${esc(ultimoJugado().rival)})` : ""}. Carga UA = RPE × minutos.</p>
+  <div class="card"><h2>Estado hoy</h2>
+    <p style="margin:0;font-size:16px">
+      <span class="pill g">${cuenta("g")}</span> disponibles ·
+      <span class="pill y">${cuenta("y")}</span> con precaución ·
+      <span class="pill r">${cuenta("r")}</span> en rojo
+      ${prox ? ` · próximo partido: <b>J${prox.jornada ?? "?"} · ${fmtF(prox.fecha)} ${prox.hora?.slice(0,5) ?? ""} vs ${esc(prox.rival)}</b> (${prox.condicion === "local" ? "en casa" : "fuera"})` : ""}</p>
+    ${rojos.length ? `<p class="muted" style="margin-bottom:0">Compensatorio recomendado para: <b>${rojos.map(e => esc(e.j.nombre + " " + e.j.apellidos.split(" ")[0])).join(", ")}</b>.</p>` : ""}
   </div>
+
+  <div class="card scroll"><h2>Estado de cada jugador <span class="muted">(de mejor a peor)</span></h2>
+    <table>
+      <tr><th>Jugador</th><th class="n">Disponibilidad</th><th class="n">Wellness diario</th><th class="n">Wellness pre</th><th class="n">RPE</th>
+        <th class="n">Min</th><th class="n">Sprints</th><th class="n">UA</th><th class="n">Temporada<br><span class="muted">min · sprints · UA</span></th></tr>
+      ${est.map(e => `<tr>
+        <td><span class="dor">${e.j.dorsal ?? ""}</span>${esc(nombre(e.j))} <span class="muted">${esc(e.j.posicion||"")}</span></td>
+        <td class="n">${pct(e.disp)}</td><td class="n">${pct(e.wdM)}${e.wdF ? `<br><span class="muted">${fmtF(e.wdF)}</span>` : ""}</td><td class="n">${pct(e.wpM)}</td>
+        <td class="n">${e.rpe ?? "–"}</td><td class="n">${e.min ?? "–"}</td><td class="n">${e.spr ?? "–"}</td><td class="n"><b>${e.ua ?? "–"}</b></td>
+        <td class="n">${e.tem.min} · ${e.tem.spr} · ${e.tem.ua}</td></tr>`).join("")}
+    </table>
+    <p class="muted">Último registro de cada wellness (en % de bienestar) y datos del último partido jugado${ultP ? ` (J${ultP.jornada ?? "?"}, ${fmtF(ultP.fecha)} vs ${esc(ultP.rival)})` : ""}. Disponibilidad = media de los dos wellness. Carga UA = RPE × minutos.</p>
+  </div>
+
   <div class="card"><h2>Evolución de la carga UA</h2>
     <div class="row" style="margin-bottom:10px"><label>Ver<select id="uaSel" onchange="pintarUA()">
-      <option value="">Media del equipo</option>${D.jugador.map(j=>`<option value="${j.id}">${esc(nombre(j))}</option>`).join("")}
+      <option value="">Equipo (suma de todos)</option>${D.jugador.map(j=>`<option value="${j.id}">${esc(nombre(j))}</option>`).join("")}
     </select></label></div>
     <p class="muted" id="uaNota" style="margin-top:0"></p>
-    <div style="height:300px"><canvas id="uaChart"></canvas></div>
+    <div style="height:280px"><canvas id="uaChart"></canvas></div>
+  </div>
+
+  <div class="card"><h2>Planificar entrenamiento</h2>
+    <h3 style="font:700 19px var(--cond);margin:4px 0 8px">1. Sesión</h3>
+    <div class="row">
+      <label>Fecha<input type="date" value="${PLAN.fecha}" onchange="PLAN.fecha=this.value"></label>
+      <label>Hora<input type="time" value="${PLAN.hora}" onchange="PLAN.hora=this.value"></label>
+      <label>Lugar<input value="${esc(PLAN.lugar)}" onchange="PLAN.lugar=this.value"></label>
+    </div>
+    <p style="margin:12px 0 4px" class="muted">Objetivo (★ = tarea recomendada)</p>
+    <div class="row">${OBJETIVOS.map(o => `<button class="btn small ${o===PLAN.objetivo?"":"ghost"}" onclick="cambiarObjetivo('${o}')">${o}</button>`).join("")}</div>
+
+    <h3 style="font:700 19px var(--cond);margin:18px 0 8px">2. Tareas <span class="muted" style="font-family:var(--texto);font-weight:400">· ${minTot} minutos en total</span></h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px">
+      ${tareasOrd.map(t => `<label style="display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--linea);border-radius:3px;cursor:pointer;${PLAN.tareas.has(t.id)?"background:var(--rojo-claro);border-color:var(--rojo)":""}">
+        <input type="checkbox" ${PLAN.tareas.has(t.id)?"checked":""} onchange="PLAN.tareas[this.checked?'add':'delete'](${t.id});render()" style="accent-color:var(--rojo)">
+        <span style="flex:1">${recomendada(t, PLAN.objetivo) ? "★ " : ""}${esc(t.nombre)}<br><span class="muted">${esc(t.parte||"")} · ${t.duracion ?? "?"}'</span></span>
+        <span class="pill ${t.intensidad==="alta"?"r":t.intensidad==="media"?"y":"g"}">${esc(t.intensidad||"")}</span></label>`).join("")}
+    </div>
+    ${aviso ? `<p class="banner" style="margin-top:12px">⚠️ Hay jugadores en rojo convocados con tareas de intensidad alta.</p>` : ""}
+
+    <h3 style="font:700 19px var(--cond);margin:18px 0 4px">3. Jugadores disponibles <span class="muted" style="font-family:var(--texto);font-weight:400">· ${PLAN.conv.size} convocados</span></h3>
+    <p class="muted" style="margin-top:0">De mejor a peor wellness. Los que están en rojo salen sin marcar.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px">
+      ${est.map(e => `<label style="display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--linea);border-left:5px solid var(--${semaf(e.disp)==="g"?"ok":semaf(e.disp)==="y"?"mid":semaf(e.disp)==="r"?"bad":"linea"});border-radius:3px;cursor:pointer">
+        <input type="checkbox" ${PLAN.conv.has(e.j.id)?"checked":""} onchange="PLAN.conv[this.checked?'add':'delete'](${e.j.id});render()" style="width:18px;height:18px;accent-color:var(--rojo)">
+        <span style="flex:1"><span class="dor">${e.j.dorsal ?? ""}</span><b>${esc(e.j.nombre)} ${esc(e.j.apellidos.split(" ")[0])}</b><br>
+          <span class="muted">${e.disp ?? "–"}% · últ. partido ${e.min ?? "–"} min · ${e.spr ?? "–"} spr · ${e.ua ?? "–"} UA</span></span>
+        <span class="muted" style="text-align:right">${e.tem.min} min<br>${e.tem.spr} spr<br>${e.tem.ua} UA</span></label>`).join("")}
+    </div>
+    <p class="row" style="margin-top:16px"><button class="btn" onclick="guardarPlan()">Guardar entrenamiento</button>
+      <button class="btn ghost" onclick="nuevoPlan();render()">Empezar de nuevo</button></p>
+    <p class="muted">Al guardar se crea el entrenamiento con sus tareas y los convocados quedan marcados como «Asistió»; después metes su wellness pre, RPE y datos físicos en sus pestañas.</p>
   </div>`;
   pintarUA();
+}
+function cambiarObjetivo(o){ PLAN.objetivo = o; PLAN.tareas = null; render(); }
+async function guardarPlan(){
+  if (!PLAN.fecha) return toast("Pon la fecha del entrenamiento");
+  if (!PLAN.tareas.size) return toast("Elige al menos una tarea");
+  const { data, error } = await sb.from("entrenamiento").insert({ fecha: PLAN.fecha, hora: PLAN.hora || null, lugar: PLAN.lugar || null, objetivo: PLAN.objetivo }).select("id").single();
+  if (error) return toast("No se pudo guardar: " + error.message);
+  const orden = ["calentamiento","principal","vuelta a la calma"];
+  const ts = D.tarea.filter(t => PLAN.tareas.has(t.id)).sort((a,b) => orden.indexOf(a.parte) - orden.indexOf(b.parte));
+  let r = await sb.from("tiene").insert(ts.map((t,i) => ({ entrenamiento_id: data.id, tarea_id: t.id, orden: i + 1 })));
+  if (!r.error && PLAN.conv.size) r = await sb.from("entrena").insert([...PLAN.conv].map(j => ({ jugador_id: j, entrenamiento_id: data.id })));
+  if (r.error) return toast("Entreno creado, pero falló una parte: " + r.error.message);
+  toast(`Entrenamiento del ${fmtF(PLAN.fecha)} guardado con ${ts.length} tareas y ${PLAN.conv.size} convocados`);
+  nuevoPlan(); await cargar(); render();
 }
 function pintarUA(){
   if (chart) chart.destroy();
@@ -293,17 +381,17 @@ function pintarUA(){
   const fechas = [...new Set(D.jugador.flatMap(j => cargas(j.id).map(c => c.fecha)))].sort();
   const serie = fechas.map(f => {
     const v = (sel ? [sel] : D.jugador.map(j=>j.id)).flatMap(id => cargas(id).filter(c => c.fecha===f).map(c => c.ua));
-    return v.length ? Math.round(v.reduce((a,b)=>a+b,0) / v.length) : null;
+    return v.length ? v.reduce((a,b)=>a+b,0) : null;
   });
-  // Etiqueta de cada punto: fecha + J(n) si es partido
   const etiqueta = f => { const p = D.partido.find(x => x.fecha === f); return fmtF(f) + (p ? ` · J${p.jornada}` : " · entreno"); };
   const n = serie.filter(v => v != null).length;
-  $("#uaNota").innerHTML = n >= 2 ? "Carga UA = RPE × minutos de cada sesión."
-    : `Solo hay carga UA de <b>${n} sesión</b>, así que no se puede dibujar una línea. Para que aparezca, mete el <b>RPE</b> y los <b>minutos</b> de más sesiones en <b>RPE</b> y <b>Datos físicos</b>.`;
+  const med = n ? Math.round(serie.filter(v=>v!=null).reduce((a,b)=>a+b,0) / n) : 0;
+  $("#uaNota").innerHTML = n >= 2 ? `Suma de RPE × minutos ${sel ? "del jugador" : "de todos los jugadores"} en cada sesión. Media: <b>${med} UA</b> · Última: <b>${serie.filter(v=>v!=null).at(-1)} UA</b>.`
+    : `Solo hay carga UA de <b>${n} sesión</b>, así que no se puede dibujar una línea. Para que aparezca, mete el <b>RPE</b> y los <b>minutos</b> de más sesiones en sus pestañas.`;
   chart = new Chart($("#uaChart"), {
-    type:"line",
-    data:{ labels: fechas.map(etiqueta), datasets:[{ label:"Carga UA", data:serie, borderColor:"#D0112B", backgroundColor:"rgba(208,17,43,.10)", pointBackgroundColor:"#D0112B", pointRadius:6, pointHoverRadius:8, borderWidth:3, fill:true, tension:.3, spanGaps:true }] },
-    options:{ maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ y:{ beginAtZero:true, title:{display:true,text:"UA"} } } }
+    type: "line",
+    data: { labels: fechas.map(etiqueta), datasets: [{ label: "Carga UA", data: serie, borderColor: "#D0112B", backgroundColor: "rgba(208,17,43,.10)", pointBackgroundColor: "#D0112B", pointRadius: 6, pointHoverRadius: 8, borderWidth: 3, fill: true, tension: .3, spanGaps: true }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, title: { display: true, text: "UA" } } } }
   });
 }
 
