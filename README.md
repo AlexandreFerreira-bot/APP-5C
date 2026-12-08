@@ -31,12 +31,13 @@ REGISTRO.md                   Checklist: hecho y pendiente
 
 | Modelo E-R | Tipo | Tabla en Supabase |
 |---|---|---|
-| JUGADOR, EQUIPO, PARTIDO, ENTRENAMIENTO, TAREA, WELLNESS_DIARIO | entidades | una tabla cada una |
+| JUGADOR, EQUIPO, PARTIDO, PARTIDO_LIGA, ENTRENAMIENTO, TAREA, WELLNESS_DIARIO | entidades | una tabla cada una |
 | SE_ENFRENTA (Equipo 1:N Partido) | 1:N obligatoria | `equipo_id` en `partido` |
 | RELLENA (Jugador 1:N Wellness_diario) | 1:N obligatoria | `jugador_id` en `wellness_diario` |
-| JUEGA (Jugador N:M Partido) | N:M | `juega`: goles, asistencias, tarjetas, wellness pre, RPE, minutos, sprints |
+| JUEGA (Jugador N:M Partido) | N:M | `juega`: goles, tarjetas amarillas y rojas, wellness pre, RPE, minutos, sprints |
 | ENTRENA (Jugador N:M Entrenamiento) | N:M | `entrena`: wellness pre, RPE, minutos, sprints |
 | TIENE (Entrenamiento N:M Tarea) | N:M | `tiene`: orden |
+| JUEGA_EN_CASA / JUEGA_FUERA (Equipo 1:N Partido_liga) | 1:N obligatoria | `partido_liga`: los partidos de los demás equipos |
 | carga UA | dato derivado | vista `carga_ua` |
 
 ## Seguridad

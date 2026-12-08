@@ -13,7 +13,8 @@
         "pp",
         "gf",
         "gc",
-        "es_nuestro"
+        "es_nuestro",
+        "jornada_base"
       ],
       "clave": [
         "id"
@@ -99,7 +100,7 @@
         "id"
       ],
       "foranea": [],
-      "x": 330,
+      "x": 420,
       "y": 640
     },
     {
@@ -117,6 +118,27 @@
       ],
       "foranea": [],
       "x": 850,
+      "y": 640
+    },
+    {
+      "id": "e_pliga",
+      "nombre": "Partido_liga",
+      "atributos": [
+        "id",
+        "jornada",
+        "equipo_local_id",
+        "equipo_visitante_id",
+        "goles_local",
+        "goles_visitante"
+      ],
+      "clave": [
+        "id"
+      ],
+      "foranea": [
+        "equipo_local_id",
+        "equipo_visitante_id"
+      ],
+      "x": 120,
       "y": 640
     }
   ],
@@ -155,7 +177,6 @@
         "minutos",
         "sprints",
         "goles",
-        "asistencias",
         "tarjetas_amarillas",
         "tarjetas_rojas"
       ],
@@ -219,7 +240,7 @@
         "entrenamiento_id",
         "tarea_id"
       ],
-      "x": 580,
+      "x": 640,
       "y": 640,
       "conexiones": [
         {
@@ -267,6 +288,48 @@
           "entidad": "e_jugador",
           "cardinalidad": "N",
           "obligatoria": false
+        }
+      ]
+    },
+    {
+      "id": "r_local",
+      "nombre": "Juega_en_casa",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 40,
+      "y": 420,
+      "conexiones": [
+        {
+          "entidad": "e_equipo",
+          "cardinalidad": "1",
+          "obligatoria": false
+        },
+        {
+          "entidad": "e_pliga",
+          "cardinalidad": "N",
+          "obligatoria": true
+        }
+      ]
+    },
+    {
+      "id": "r_visit",
+      "nombre": "Juega_fuera",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 240,
+      "y": 420,
+      "conexiones": [
+        {
+          "entidad": "e_equipo",
+          "cardinalidad": "1",
+          "obligatoria": false
+        },
+        {
+          "entidad": "e_pliga",
+          "cardinalidad": "N",
+          "obligatoria": true
         }
       ]
     }

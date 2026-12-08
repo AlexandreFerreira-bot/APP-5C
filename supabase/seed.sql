@@ -43,11 +43,11 @@ insert into tiene (entrenamiento_id, tarea_id, orden)
 select e.id, t.id, t.id from entrenamiento e cross join tarea t;
 
 -- Cada jugador en cada partido: estadísticas + wellness pre + RPE + físicos
-insert into juega (jugador_id, partido_id, goles, asistencias, tarjetas_amarillas,
+insert into juega (jugador_id, partido_id, goles, tarjetas_amarillas,
                    cansancio, dolor_muscular, fatiga, esfuerzo_percibido, minutos, sprints)
 select j.id, p.id,
        case when j.posicion = 'Portero' then 0 else floor(random()*2.2)::int end,
-       floor(random()*2)::int, case when random() < 0.1 then 1 else 0 end,
+       case when random() < 0.1 then 1 else 0 end,
        1 + floor(random()*10), 1 + floor(random()*5), 1 + floor(random()*5),
        6 + floor(random()*5), 5 + floor(random()*30), floor(random()*25)
 from jugador j cross join partido p;

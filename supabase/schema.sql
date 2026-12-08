@@ -28,7 +28,9 @@ create table equipo (
   pp         smallint not null default 0 check (pp >= 0),
   gf         smallint check (gf >= 0),
   gc         smallint check (gc >= 0),
-  es_nuestro boolean not null default false
+  es_nuestro boolean not null default false,
+  -- puntos…gc son la clasificación de partida hasta esta jornada; lo posterior lo suma la app
+  jornada_base smallint not null default 0 check (jornada_base between 0 and 26)
 );
 
 -- SE ENFRENTA (Equipo 1:N Partido, obligatoria en Partido) → equipo_id en partido
@@ -44,6 +46,20 @@ create table partido (
   equipo_id        bigint not null references equipo(id)
 );
 create unique index partido_jornada_unica on partido (jornada) where jornada is not null;
+
+-- Partidos de la liga entre los demás equipos (el nuestro va en "partido")
+-- JUEGA_EN_CASA y JUEGA_FUERA: Equipo 1:N Partido_liga → dos claves foráneas
+create table partido_liga (
+  id                   bigint generated always as identity primary key,
+  jornada              smallint not null check (jornada between 1 and 26),
+  equipo_local_id      bigint not null references equipo(id),
+  equipo_visitante_id  bigint not null references equipo(id),
+  goles_local          smallint check (goles_local >= 0),
+  goles_visitante      smallint check (goles_visitante >= 0),
+  check (equipo_local_id <> equipo_visitante_id),
+  unique (jornada, equipo_local_id),
+  unique (jornada, equipo_visitante_id)
+);
 
 create table entrenamiento (
   id        bigint generated always as identity primary key,
@@ -85,7 +101,6 @@ create table juega (
   jugador_id          bigint not null references jugador(id) on delete cascade,
   partido_id          bigint not null references partido(id) on delete cascade,
   goles               smallint not null default 0 check (goles >= 0),
-  asistencias         smallint not null default 0 check (asistencias >= 0),
   tarjetas_amarillas  smallint not null default 0 check (tarjetas_amarillas between 0 and 2),
   tarjetas_rojas      smallint not null default 0 check (tarjetas_rojas between 0 and 1),
   cansancio           smallint check (cansancio between 1 and 10),
@@ -139,7 +154,7 @@ where x.esfuerzo_percibido is not null and x.minutos is not null;
 do $$
 declare t text;
 begin
-  foreach t in array array['jugador','equipo','partido','entrenamiento','tarea',
+  foreach t in array array['jugador','equipo','partido','partido_liga','entrenamiento','tarea',
                            'wellness_diario','juega','entrena','tiene']
   loop
     execute format('alter table %I enable row level security', t);
