@@ -15,7 +15,7 @@ App: https://alexandreferreira-bot.github.io/APP-5C/ · Repositorio: https://git
 - [x] Modelo limpio: 6 entidades (Jugador, Equipo, Partido, Entrenamiento, Tarea, Wellness_diario) y 5 correspondencias (Se_enfrenta, Juega, Entrena, Tiene, Rellena)
 - [x] Base de datos migrada sin perder datos (lo antiguo, en el esquema `archivo`)
 - [x] Datos reales en Supabase (sin DNI), solo visibles con sesión iniciada
-- [x] App: Planificar, Liga (6 partidos por jornada, descanso y clasificación automática), Partidos y entrenos, Registrar sesión (casilla Jugó), Wellness diario, Jugadores (editable, PJ real, T. amarillas/rojas), Modelo E-R
+- [x] App: Planificar, Liga (6 partidos por jornada, descanso y clasificación automática), Partidos y entrenos, Wellness pre, RPE, Datos físicos y Goles y tarjetas por separado (casilla Jugó), Wellness diario, Jugadores (editable, PJ real, T. amarillas/rojas), Modelo E-R
 - [x] Diseño rojo y blanco del 5 Coruña FS
 - [x] Instalable en el móvil (Añadir a pantalla de inicio)
 - [x] Quitadas las asistencias

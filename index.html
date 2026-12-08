@@ -208,7 +208,7 @@ const puedeEditar = () => !!user;
 const candado = () => puedeEditar() ? "" : `<p class="muted">🔒 Inicia sesión (botón <b>Entrar</b>) para guardar cambios.</p>`;
 
 /* ---------- Pestañas ---------- */
-const TABS = [["planificar","Planificar"],["liga","Liga y clasificación"],["sesiones","Partidos y entrenos"],["registrar","Registrar sesión"],["diario","Wellness diario"],["jugadores","Jugadores"],["modelo","Modelo E-R"]];
+const TABS = [["planificar","Planificar"],["liga","Liga y clasificación"],["sesiones","Partidos y entrenos"],["diario","Wellness diario"],["wpre","Wellness pre"],["rpe","RPE"],["fisicos","Datos físicos"],["stats","Goles y tarjetas"],["jugadores","Jugadores"],["modelo","Modelo E-R"]];
 function pintarTabs(){
   $("#tabs").innerHTML = TABS.map(([k,t]) => `<button class="${k===tab?"on":""}" onclick="irA('${k}')">${t}</button>`).join("");
 }
@@ -218,7 +218,7 @@ function render(){
   if (chart) { chart.destroy(); chart = null; }
   if (!user) return vLogin();
   pintarTabs();
-  ({planificar:vPlanificar, liga:vLiga, sesiones:vSesiones, registrar:vRegistrar, diario:vDiario, jugadores:vJugadores, modelo:vModelo})[tab]();
+  ({planificar:vPlanificar, liga:vLiga, sesiones:vSesiones, wpre:()=>vSeccion('wpre'), rpe:()=>vSeccion('rpe'), fisicos:()=>vSeccion('fisicos'), stats:()=>vSeccion('stats'), diario:vDiario, jugadores:vJugadores, modelo:vModelo})[tab]();
 }
 
 /* ---------- Utilidades de sesiones ---------- */
@@ -299,7 +299,7 @@ function pintarUA(){
   const etiqueta = f => { const p = D.partido.find(x => x.fecha === f); return fmtF(f) + (p ? ` · J${p.jornada}` : " · entreno"); };
   const n = serie.filter(v => v != null).length;
   $("#uaNota").innerHTML = n >= 2 ? "Carga UA = RPE × minutos de cada sesión."
-    : `Solo hay carga UA de <b>${n} sesión</b>, así que no se puede dibujar una línea. Para que aparezca, mete el <b>RPE</b> y los <b>minutos</b> de más sesiones en <b>Registrar sesión</b>.`;
+    : `Solo hay carga UA de <b>${n} sesión</b>, así que no se puede dibujar una línea. Para que aparezca, mete el <b>RPE</b> y los <b>minutos</b> de más sesiones en <b>RPE</b> y <b>Datos físicos</b>.`;
   chart = new Chart($("#uaChart"), {
     type:"line",
     data:{ labels: fechas.map(etiqueta), datasets:[{ label:"Carga UA", data:serie, borderColor:"#D0112B", backgroundColor:"rgba(208,17,43,.10)", pointBackgroundColor:"#D0112B", pointRadius:6, pointHoverRadius:8, borderWidth:3, fill:true, tension:.3, spanGaps:true }] },
@@ -533,7 +533,7 @@ async function guardarJornada(n){
   v.lugar = v.condicion === "local" ? "Novo Mesoiro" : (D.partido.find(p=>p.id===id)?.lugar ?? null);
   guardar(id ? sb.from("partido").update(v).eq("id", id) : sb.from("partido").insert({ ...v, jornada: n }), `Jornada ${n} guardada`);
 }
-function irRegistrar(pid){ sesSel = "p" + pid; irA("registrar"); }
+function irRegistrar(pid){ sesSel = "p" + pid; irA("stats"); }
 async function guardarClasificacion(){
   const jb = +$("#jBase").value || 0;
   for (const tr of document.querySelectorAll("#claT tr[data-id]")) {
@@ -559,61 +559,87 @@ function borrarEquipo(id){
    REGISTRAR SESIÓN — wellness pre, RPE, datos físicos y estadísticas
    ===================================================================== */
 let sesSel = null;
-function vRegistrar(){
-  const ss = sesiones();
+/* Cada sección guarda solo sus columnas en la fila del jugador en esa sesión
+   (JUEGA si es partido, ENTRENA si es entreno). La casilla "Jugó/Asistió" es la fila. */
+const SECCIONES = {
+  wpre:    { titulo: "Wellness pre (partidos y entrenos)", soloPartidos: false,
+             ayuda: "Antes de la sesión. Cansancio 1 nada – 10 agotado · Dolor muscular 1 mucho – 5 nada · Fatiga 1 muy cansado – 5 fresco.",
+             campos: [["cansancio","Cansancio",1,10],["dolor_muscular","Dolor muscular",1,5],["fatiga","Fatiga",1,5]],
+             media: r => bienPre(r), mediaTxt: "Bienestar medio" },
+  rpe:     { titulo: "RPE (partidos y entrenos)", soloPartidos: false,
+             ayuda: "Esfuerzo percibido después de la sesión, de 1 (muy suave) a 10 (máximo). Con los minutos de «Datos físicos» se calcula la carga UA.",
+             campos: [["esfuerzo_percibido","RPE",1,10]], ua: true,
+             media: r => r.esfuerzo_percibido, mediaTxt: "RPE medio" },
+  fisicos: { titulo: "Datos físicos", soloPartidos: false,
+             ayuda: "Minutos jugados (o de entreno) y número de sprints de cada jugador.",
+             campos: [["minutos","Minutos",0,200],["sprints","Nº de sprints",0,200]], ua: true,
+             media: r => r.minutos, mediaTxt: "Minutos de media" },
+  stats:   { titulo: "Goles y tarjetas", soloPartidos: true,
+             ayuda: "Goles, tarjetas amarillas y tarjetas rojas de cada jugador en el partido.",
+             campos: [["goles","Goles",0,20],["tarjetas_amarillas","T. amarillas",0,2],["tarjetas_rojas","T. rojas",0,1]],
+             media: r => r.goles, mediaTxt: "Goles del equipo", suma: true },
+};
+function vSeccion(clave){
+  const S = SECCIONES[clave];
   const hoy = new Date().toISOString().slice(0,10);
-  if (!sesSel && ss.length) { const s0 = ss.find(s => s.fecha <= hoy) || ss[0]; sesSel = s0.tipo + s0.id; }
-  const tipo = sesSel?.[0], sid = +sesSel?.slice(1), col = colSesion(tipo);
-  const de = (lista, jid) => lista.find(r => r.jugador_id===jid && r[col]===sid) || {};
-  const v = x => x ?? "";
-  const inp = (k, jid, val, min, max) => `<input type="number" data-k="${k}" data-j="${jid}" min="${min}" max="${max}" value="${v(val)}">`;
-  $("#app").innerHTML = `${candado()}
-  <div class="card"><div class="row">
-    <label>Sesión<select onchange="sesSel=this.value;render()">
-      ${ss.map(s=>`<option value="${s.tipo}${s.id}" ${sesSel===s.tipo+s.id?"selected":""}>${fmtF(s.fecha)} · ${s.tipo==="p"?"Partido J"+(D.partido.find(x=>x.id===s.id)?.jornada??"?"):"Entreno"} · ${esc(s.txt)}</option>`).join("")}
-    </select></label>
-    <button class="btn acc" ${puedeEditar()?"":"disabled"} onclick="guardarSesion()">Guardar todo</button>
+  const ss = sesiones().filter(s => !S.soloPartidos || s.tipo === "p");
+  if (!sesSel || !ss.some(s => s.tipo + s.id === sesSel)) { const s0 = ss.find(s => s.fecha <= hoy) || ss[0]; sesSel = s0 ? s0.tipo + s0.id : null; }
+  if (!sesSel) { $("#app").innerHTML = `<div class="card"><h2>${S.titulo}</h2><p class="muted">Primero crea un partido o un entreno.</p></div>`; return; }
+  const tipo = sesSel[0], sid = +sesSel.slice(1), col = colSesion(tipo), lista = tipo === "p" ? D.juega : D.entrena;
+  const verbo = tipo === "p" ? "Jugó" : "Asistió";
+  const fila = jid => lista.find(x => x.jugador_id === jid && x[col] === sid);
+  const sesTxt = s => `${fmtF(s.fecha)} · ${s.tipo==="p" ? "J" + (D.partido.find(x=>x.id===s.id)?.jornada ?? "?") + " " : "Entreno · "}${esc(s.txt)}`;
+  // Histórico: una fila por sesión con la media del equipo
+  const hist = sesiones().filter(s => !S.soloPartidos || s.tipo === "p").map(s => {
+    const c = colSesion(s.tipo), rs = (s.tipo === "p" ? D.juega : D.entrena).filter(x => x[c] === s.id && S.campos.some(([k]) => x[k] != null));
+    const vals = rs.map(S.media).filter(v => v != null);
+    return { s, n: rs.length, v: vals.length ? (S.suma ? vals.reduce((a,b)=>a+b,0) : Math.round(vals.reduce((a,b)=>a+b,0) / vals.length * 10) / 10) : null };
+  }).filter(h => h.n);
+  $("#app").innerHTML = `
+  <div class="card"><h2>${S.titulo}</h2>
+    <div class="row">
+      <label>Sesión<select onchange="sesSel=this.value;render()">
+        ${ss.map(s => `<option value="${s.tipo}${s.id}" ${sesSel===s.tipo+s.id?"selected":""}>${s.tipo==="p"?"⚽ ":"🏃 "}${sesTxt(s)}</option>`).join("")}
+      </select></label>
+      <button class="btn" onclick="guardarSeccion('${clave}')">Guardar</button>
+    </div>
+    <p class="muted">${S.ayuda} Marca <b>${verbo}</b> en quien participó (se marca solo al escribir).</p>
   </div>
-  <p class="muted">Marca <b>${tipo==="p"?"Jugó":"Asistió"}</b> en los jugadores que participaron (se marca solo al escribir un dato); solo esos cuentan como partido jugado. Wellness pre: cansancio 1 nada – 10 agotado · dolor 1 mucho – 5 nada · fatiga 1 muy cansado – 5 fresco. RPE 1-10 tras la sesión.</p></div>
-  ${!sesSel ? "" : `<div class="card scroll"><table>
-    <tr><th class="n">${tipo==="p"?"Jugó":"Asistió"}</th><th>Jugador</th><th class="n">Cansancio</th><th class="n">Dolor</th><th class="n">Fatiga</th><th class="n">RPE</th>
-        <th class="n">Minutos</th><th class="n">Sprints</th><th class="n">UA</th>
-        ${tipo==="p" ? `<th class="n">Goles</th><th class="n">T. amarilla</th><th class="n">T. roja</th>` : ""}</tr>
-    ${D.jugador.map(j => { const w=de(D.wellness_pre,j.id), r=de(D.rpe,j.id), d=de(D.datos_fisicos,j.id), g=tipo==="p"?(D.juega.find(x=>x.jugador_id===j.id&&x.partido_id===sid)||{}):{};
-      const fila = (tipo==="p" ? D.juega : D.entrena).some(x => x.jugador_id===j.id && x[col]===sid);
-      return `<tr oninput="if(event.target.dataset.k)this.querySelector('.jugo').checked=true"><td class="n"><input type="checkbox" class="jugo" data-j="${j.id}" ${fila?"checked":""} style="width:20px;height:20px;accent-color:var(--rojo)"></td>
+  <div class="card scroll"><table>
+    <tr><th class="n">${verbo}</th><th>Jugador</th>${S.campos.map(([,t,a,b]) => `<th class="n">${t} <span class="muted">(${a}-${b})</span></th>`).join("")}${S.ua ? `<th class="n">Carga UA</th>` : ""}</tr>
+    ${D.jugador.map(j => { const f = fila(j.id) || {};
+      return `<tr oninput="if(event.target.dataset.k)this.querySelector('.jugo').checked=true">
+        <td class="n"><input type="checkbox" class="jugo" data-j="${j.id}" ${fila(j.id)?"checked":""} style="width:20px;height:20px;accent-color:var(--rojo)"></td>
         <td><span class="dor">${j.dorsal??""}</span>${esc(nombre(j))}</td>
-        <td class="n">${inp("cansancio",j.id,w.cansancio,1,10)}</td><td class="n">${inp("dolor_muscular",j.id,w.dolor_muscular,1,5)}</td>
-        <td class="n">${inp("fatiga",j.id,w.fatiga,1,5)}</td><td class="n">${inp("esfuerzo_percibido",j.id,r.esfuerzo_percibido,1,10)}</td>
-        <td class="n">${inp("minutos",j.id,d.minutos,0,200)}</td><td class="n">${inp("sprints",j.id,d.sprints,0,200)}</td>
-        <td class="n"><b>${r.esfuerzo_percibido && d.minutos!=null ? r.esfuerzo_percibido*d.minutos : "–"}</b></td>
-        ${tipo==="p" ? `<td class="n">${inp("goles",j.id,g.goles,0,20)}</td>
-          <td class="n">${inp("tarjetas_amarillas",j.id,g.tarjetas_amarillas,0,2)}</td><td class="n">${inp("tarjetas_rojas",j.id,g.tarjetas_rojas,0,1)}</td>` : ""}</tr>`;
-    }).join("")}
-  </table></div>`}`;
+        ${S.campos.map(([k,,a,b]) => `<td class="n"><input type="number" data-k="${k}" data-j="${j.id}" min="${a}" max="${b}" value="${f[k] ?? ""}"></td>`).join("")}
+        ${S.ua ? `<td class="n"><b>${f.esfuerzo_percibido && f.minutos != null ? f.esfuerzo_percibido * f.minutos : "–"}</b></td>` : ""}</tr>`; }).join("")}
+  </table></div>
+  <div class="card scroll"><h2>Histórico</h2>
+    ${hist.length ? `<table><tr><th>Sesión</th><th class="n">Jugadores con datos</th><th class="n">${S.mediaTxt}</th></tr>
+      ${hist.map(h => `<tr style="cursor:pointer" onclick="sesSel='${h.s.tipo}${h.s.id}';render();scrollTo(0,0)"><td>${h.s.tipo==="p"?"⚽ ":"🏃 "}${sesTxt(h.s)}</td><td class="n">${h.n}</td><td class="n"><b>${h.v ?? "–"}${clave==="wpre" && h.v!=null ? " %" : ""}</b></td></tr>`).join("")}</table>`
+      : `<p class="muted">Todavía no hay datos de ${S.titulo.toLowerCase()}. Elige una sesión arriba y rellénala.</p>`}
+  </div>`;
 }
-async function guardarSesion(){
-  const tipo = sesSel[0], sid = +sesSel.slice(1), col = colSesion(tipo);
+async function guardarSeccion(clave){
+  const S = SECCIONES[clave], tipo = sesSel[0], sid = +sesSel.slice(1), col = colSesion(tipo);
+  const tabla = tipo === "p" ? "juega" : "entrena", lista = tipo === "p" ? D.juega : D.entrena;
   const val = {};
-  document.querySelectorAll("#app input[data-k]").forEach(i => {
-    (val[i.dataset.j] ??= {})[i.dataset.k] = i.value === "" ? null : +i.value;
-  });
-  // Cada jugador marcado es UNA fila de JUEGA (partido) o ENTRENA (entreno): eso es "partido jugado"
-  const tabla = tipo === "p" ? "juega" : "entrena";
-  const campos = ["cansancio","dolor_muscular","fatiga","esfuerzo_percibido","minutos","sprints"];
-  if (tipo === "p") campos.push("goles","tarjetas_amarillas","tarjetas_rojas");
-  const marcados = [...document.querySelectorAll("#app .jugo:checked")].map(c => c.dataset.j);
-  const filas = marcados.map(jid => {
-    const x = val[jid] || {}, f = { jugador_id: +jid, [col]: sid };
-    campos.forEach(k => f[k] = x[k] ?? null);
-    if (tipo === "p") ["goles","tarjetas_amarillas","tarjetas_rojas"].forEach(k => f[k] ??= 0);
-    return f;
-  });
-  // Se reemplazan solo las filas de ESTA sesión
-  let r = await sb.from(tabla).delete().eq(col, sid);
-  if (!r.error && filas.length) r = await sb.from(tabla).insert(filas);
-  if (r.error) { console.error(r.error); return toast(`No se pudo guardar: ${r.error.message}`); }
-  toast("Sesión guardada"); await cargar(); render();
+  document.querySelectorAll("#app input[data-k]").forEach(i => { (val[i.dataset.j] ??= {})[i.dataset.k] = i.value === "" ? null : +i.value; });
+  const marcados = [...document.querySelectorAll("#app .jugo:checked")].map(c => +c.dataset.j);
+  // Fuera de rango
+  for (const jid of marcados) for (const [k,t,a,b] of S.campos) { const v = val[jid]?.[k]; if (v != null && (v < a || v > b)) return toast(`${t}: tiene que estar entre ${a} y ${b}`); }
+  // 1) Los marcados: se guardan SOLO las columnas de esta sección (lo demás de la fila se mantiene)
+  const filas = marcados.map(jid => { const f = { jugador_id: jid, [col]: sid }; S.campos.forEach(([k]) => f[k] = val[jid]?.[k] ?? (["goles","tarjetas_amarillas","tarjetas_rojas"].includes(k) ? 0 : null)); return f; });
+  let r = filas.length ? await sb.from(tabla).upsert(filas, { onConflict: `jugador_id,${col}` }) : { error: null };
+  if (r.error) { console.error(r.error); return toast("No se pudo guardar: " + r.error.message); }
+  // 2) Los desmarcados que estaban: ya no participaron en esta sesión
+  const quitar = lista.filter(x => x[col] === sid && !marcados.includes(x.jugador_id)).map(x => x.jugador_id);
+  if (quitar.length) {
+    if (!confirm(`Has desmarcado a ${quitar.length} jugador(es). Se quitarán de esta sesión con todos sus datos (wellness, RPE, físicos${tipo==="p"?", goles y tarjetas":""}). ¿Seguir?`)) { await cargar(); return render(); }
+    r = await sb.from(tabla).delete().eq(col, sid).in("jugador_id", quitar);
+    if (r.error) return toast("No se pudo quitar: " + r.error.message);
+  }
+  toast(`${S.titulo.split(" (")[0]} guardado`); await cargar(); render();
 }
 
 /* =====================================================================
@@ -713,7 +739,7 @@ function vJugadores(){
       <td style="white-space:nowrap"><button class="btn small" ${ed} onclick="guardarJugador(${j.id})">Guardar</button>
         <button class="btn small ghost" ${ed} onclick="borrar('jugador',${j.id})">Borrar</button></td></tr>`; }).join("")}
   </table>
-  <p class="muted">PJ cuenta los partidos en los que el jugador está marcado como <b>Jugó</b> en «Registrar sesión». Todo se recalcula al guardar.</p></div>`;
+  <p class="muted">PJ cuenta los partidos en los que el jugador está marcado como <b>Jugó</b> en «Goles y tarjetas». Todo se recalcula al guardar.</p></div>`;
 }
 function guardarJugador(id){
   const v = valFila(document.querySelector(`tr[data-jid="${id}"]`));
