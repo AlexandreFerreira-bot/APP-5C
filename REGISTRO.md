@@ -19,6 +19,7 @@ App: https://alexandreferreira-bot.github.io/APP-5C/ · Repositorio: https://git
 - [x] Diseño rojo y blanco del 5 Coruña FS
 - [x] Instalable en el móvil (Añadir a pantalla de inicio)
 - [x] Quitadas las asistencias
+- [x] Datos SIMULADOS (8/12): minutos, sprints, RPE y wellness pre de J1-J13, 26 entrenos con asistencia y datos, wellness diario del 7/9 al 8/12. Copia previa en el esquema archivo (*_antes_simulacion)
 - [x] Usuario entrenador creado
 
 ## Pendiente
