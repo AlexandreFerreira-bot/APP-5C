@@ -29,14 +29,15 @@ REGISTRO.md                   Checklist: hecho y pendiente
 
 ## Del modelo a las tablas
 
-Modelo1 corregido (`modelo/modelo-er.json`, sin avisos en el Editor E-R): 10 entidades, 16 correspondencias y 19 tablas en Supabase.
+Modelo1 corregido (`modelo/modelo-er.json`, sin avisos en el Editor E-R): 9 entidades (como el Modelo1 + EQUIPO), 15 correspondencias y 19 tablas en Supabase.
 
 | Modelo E-R | Tipo | Tabla en Supabase |
 |---|---|---|
-| JUGADOR, EQUIPO, PARTIDO, PARTIDO_LIGA, ENTRENAMIENTO, TAREA, WELLNESS_DIARIO, WELLNESS_PRE, RPE, DATOS_FISICOS | entidades | una tabla cada una |
+| JUGADOR, EQUIPO, PARTIDO, ENTRENAMIENTO, TAREA, WELLNESS_DIARIO, WELLNESS_PRE, RPE, DATOS_FISICOS | entidades | una tabla cada una |
 | VALORA, PUNTÚA, REGISTRA, RELLENA (Jugador 1:N, obligatoria) | 1:N | `jugador_id` en la entidad N |
 | CONLLEVA_… (Partido o Entrenamiento 1:N, opcional) | 1:N opcional → regla 5 | tabla propia `conlleva_…` con los dos ID |
-| SE_ENFRENTA, JUEGA_EN_CASA, JUEGA_FUERA (Equipo 1:N) | 1:N | `equipo_id`, `equipo_local_id`, `equipo_visitante_id` |
+| SE_ENFRENTA (Equipo 1:N Partido) | 1:N | `equipo_id` en partido |
+| PARTIDO_LIGA (Equipo N:M Equipo) | N:M reflexiva | `partido_liga`: local, visitante, jornada y goles |
 | JUEGA (Jugador N:M Partido) | N:M | `juega`: goles, tarjetas amarillas y rojas |
 | ENTRENA (Jugador N:M Entrenamiento) | N:M | `entrena`: asistencia |
 | TIENE (Entrenamiento N:M Tarea) | N:M | `tiene`: orden |

@@ -1,7 +1,7 @@
 -- =====================================================================
 --  QUINTO DATO — Esquema de base de datos (Supabase / PostgreSQL)
 --  Es el paso a tablas del modelo E-R de modelo/modelo-er.json (Modelo1 corregido,
---  hecho con el Editor E-R, sin avisos de revisión): 10 entidades, 16 correspondencias, 19 tablas.
+--  hecho con el Editor E-R, sin avisos de revisión): 9 entidades, 15 correspondencias, 19 tablas.
 --  Uso en un proyecto vacío: SQL Editor > New query > pegar TODO > Run
 -- =====================================================================
 
@@ -48,14 +48,14 @@ create table partido (
 create unique index partido_jornada_unica on partido (jornada) where jornada is not null;
 
 -- Partidos de la liga entre los demás equipos (el nuestro va en "partido")
--- JUEGA_EN_CASA y JUEGA_FUERA: Equipo 1:N Partido_liga → dos claves foráneas
+-- PARTIDO_LIGA: Equipo N:M Equipo (local y visitante) → tabla con los dos equipos como clave
 create table partido_liga (
-  id                   bigint generated always as identity primary key,
-  jornada              smallint not null check (jornada between 1 and 26),
   equipo_local_id      bigint not null references equipo(id),
   equipo_visitante_id  bigint not null references equipo(id),
+  jornada              smallint not null check (jornada between 1 and 26),
   goles_local          smallint check (goles_local >= 0),
   goles_visitante      smallint check (goles_visitante >= 0),
+  primary key (equipo_local_id, equipo_visitante_id),
   check (equipo_local_id <> equipo_visitante_id),
   unique (jornada, equipo_local_id),
   unique (jornada, equipo_visitante_id)
