@@ -145,10 +145,14 @@ let sb = null, user = null, tab = "planificar", chart = null;
 const D = {}; // datos cargados
 // Tablas del modelo E-R (mismas que el JSON del Editor E-R en modelo/modelo-er.json)
 const TABLAS = ["jugador","equipo","partido","partido_liga","entrenamiento","tarea","juega","entrena","tiene","wellness_diario",
-  "wellness_pre_partido","wellness_pre_entreno","rpe_partido","rpe_entreno","datos_fisicos_partido","datos_fisicos_entreno"];
-// Tabla de cada dato según sea partido (p) o entreno (e)
-const TABLA_DATO = { wpre: { p: "wellness_pre_partido", e: "wellness_pre_entreno" }, rpe: { p: "rpe_partido", e: "rpe_entreno" },
-  fisicos: { p: "datos_fisicos_partido", e: "datos_fisicos_entreno" }, stats: { p: "juega" } };
+  "wellness_pre","rpe","datos_fisicos",
+  "conlleva_wp_partido","conlleva_wp_entreno","conlleva_rpe_partido","conlleva_rpe_entreno","conlleva_df_partido","conlleva_df_entreno"];
+// Cada dato es UNA entidad (WELLNESS PRE, RPE, DATOS FÍSICOS) unida a su partido o entreno por CONLLEVA
+const TABLA_DATO = {
+  wpre:    { ent: "wellness_pre",  fk: "wellness_pre_id",  p: "conlleva_wp_partido",  e: "conlleva_wp_entreno",  vp: "wellness_pre_partido",  ve: "wellness_pre_entreno" },
+  rpe:     { ent: "rpe",           fk: "rpe_id",           p: "conlleva_rpe_partido", e: "conlleva_rpe_entreno", vp: "rpe_partido",           ve: "rpe_entreno" },
+  fisicos: { ent: "datos_fisicos", fk: "datos_fisicos_id", p: "conlleva_df_partido",  e: "conlleva_df_entreno",  vp: "datos_fisicos_partido", ve: "datos_fisicos_entreno" },
+  stats:   { p: "juega" } };
 const CAMPOS_DATO = ["cansancio","dolor_muscular","fatiga","esfuerzo_percibido","minutos","sprints"];
 
 const $ = s => document.querySelector(s);
@@ -189,6 +193,10 @@ async function cargar(){
   const res = await Promise.all(TABLAS.map(t => sb.from(t).select("*")));
   res.forEach((r, i) => { if (r.error) { toast("Error al leer " + TABLAS[i]); console.error(r.error); } D[TABLAS[i]] = r.data || []; });
   D.jugador.sort((a,b) => (a.dorsal ?? 99) - (b.dorsal ?? 99));
+  // Une cada dato con su sesión a través de CONLLEVA (vista: jugador + partido/entreno + valores + _id)
+  for (const k of ["wpre","rpe","fisicos"]) { const T = TABLA_DATO[k];
+    const unir = (con, col) => D[con].map(c => { const e = D[T.ent].find(x => x.id === c[T.fk]); return e ? { ...e, [col]: c[col], _id: e.id } : null; }).filter(Boolean);
+    D[T.vp] = unir(T.p, "partido_id"); D[T.ve] = unir(T.e, "entrenamiento_id"); }
   // Junta en cada participación (JUEGA / ENTRENA) su wellness pre, RPE y datos físicos
   const juntar = (lista, col, tablas) => lista.map(r => {
     const o = { ...r }; CAMPOS_DATO.forEach(k => o[k] = null);
@@ -757,30 +765,40 @@ function vSeccion(clave){
 async function guardarSeccion(clave){
   const S = SECCIONES[clave], tipo = sesSel[0], sid = +sesSel.slice(1), col = colSesion(tipo);
   const part = tipo === "p" ? "juega" : "entrena", lista = tipo === "p" ? D.juega : D.entrena;
-  const destino = TABLA_DATO[clave][tipo];   // tabla propia del dato (wellness pre, RPE, físicos) o JUEGA para goles
+  const T = TABLA_DATO[clave];
   const val = {};
   document.querySelectorAll("#app input[data-k]").forEach(i => { (val[i.dataset.j] ??= {})[i.dataset.k] = i.value === "" ? null : +i.value; });
   const marcados = [...document.querySelectorAll("#app .jugo:checked")].map(c => +c.dataset.j);
   for (const jid of marcados) for (const [k,t,a,b] of S.campos) { const v = val[jid]?.[k]; if (v != null && (v < a || v > b)) return toast(`${t}: tiene que estar entre ${a} y ${b}`); }
-  const filas = marcados.map(jid => { const f = { jugador_id: jid, [col]: sid }; S.campos.forEach(([k]) => f[k] = val[jid]?.[k] ?? (destino === "juega" ? 0 : null)); return f; });
-  let r = { error: null };
-  // 1) Participación: el jugador queda marcado como "Jugó/Asistió" (sin tocar sus goles)
-  if (destino !== part && marcados.length)
-    r = await sb.from(part).upsert(marcados.map(j => ({ jugador_id: j, [col]: sid })), { onConflict: `jugador_id,${col}`, ignoreDuplicates: true });
-  // 2) El dato en su tabla: se guardan los que tienen algo escrito y se borran los que se dejaron en blanco
-  const conDatos = destino === part ? filas : filas.filter(f => S.campos.some(([k]) => f[k] != null));
-  if (!r.error && conDatos.length) r = await sb.from(destino).upsert(conDatos, { onConflict: `jugador_id,${col}` });
-  const vacios = destino === part ? [] : filas.filter(f => !S.campos.some(([k]) => f[k] != null)).map(f => f.jugador_id);
-  if (!r.error && vacios.length) r = await sb.from(destino).delete().eq(col, sid).in("jugador_id", vacios);
-  if (r.error) { console.error(r.error); return toast("No se pudo guardar: " + r.error.message); }
+  const datos = jid => Object.fromEntries(S.campos.map(([k]) => [k, val[jid]?.[k] ?? (clave === "stats" ? 0 : null)]));
+  const err = r => { if (r.error) { console.error(r.error); toast("No se pudo guardar: " + r.error.message); return true; } };
+  let r;
+  if (clave === "stats") {
+    // Goles y tarjetas van en JUEGA
+    if (marcados.length && err(await sb.from("juega").upsert(marcados.map(j => ({ jugador_id: j, partido_id: sid, ...datos(j) })), { onConflict: "jugador_id,partido_id" }))) return;
+  } else {
+    // 1) Participación: queda marcado como "Jugó/Asistió" (sin tocar sus goles)
+    if (marcados.length && err(await sb.from(part).upsert(marcados.map(j => ({ jugador_id: j, [col]: sid })), { onConflict: `jugador_id,${col}`, ignoreDuplicates: true }))) return;
+    // 2) El dato es una entidad propia unida a la sesión por CONLLEVA
+    const vista = D[tipo === "p" ? T.vp : T.ve];
+    for (const jid of marcados) {
+      const d = datos(jid), hay = S.campos.some(([k]) => d[k] != null), ya = vista.find(x => x.jugador_id === jid && x[col] === sid);
+      if (ya && hay) { if (err(await sb.from(T.ent).update(d).eq("id", ya._id))) return; }
+      else if (ya && !hay) { if (err(await sb.from(T.ent).delete().eq("id", ya._id))) return; }
+      else if (hay) {
+        r = await sb.from(T.ent).insert({ jugador_id: jid, ...d }).select("id").single(); if (err(r)) return;
+        if (err(await sb.from(T[tipo]).insert({ [T.fk]: r.data.id, [col]: sid }))) return;
+      }
+    }
+  }
   // 3) Los desmarcados que estaban: ya no participaron en esta sesión
   const quitar = lista.filter(x => x[col] === sid && !marcados.includes(x.jugador_id)).map(x => x.jugador_id);
   if (quitar.length) {
     if (!confirm(`Has desmarcado a ${quitar.length} jugador(es). Se quitarán de esta sesión con todos sus datos (wellness pre, RPE, físicos${tipo==="p"?", goles y tarjetas":""}). ¿Seguir?`)) { await cargar(); return render(); }
-    for (const t of [part, TABLA_DATO.wpre[tipo], TABLA_DATO.rpe[tipo], TABLA_DATO.fisicos[tipo]]) {
-      r = await sb.from(t).delete().eq(col, sid).in("jugador_id", quitar);
-      if (r.error) return toast("No se pudo quitar: " + r.error.message);
-    }
+    if (err(await sb.from(part).delete().eq(col, sid).in("jugador_id", quitar))) return;
+    for (const k of ["wpre","rpe","fisicos"]) { const U = TABLA_DATO[k];
+      const ids = D[tipo === "p" ? U.vp : U.ve].filter(x => x[col] === sid && quitar.includes(x.jugador_id)).map(x => x._id);
+      if (ids.length && err(await sb.from(U.ent).delete().in("id", ids))) return; }
   }
   toast(`${S.titulo.split(" (")[0]} guardado`); await cargar(); render();
 }
