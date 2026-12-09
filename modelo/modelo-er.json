@@ -1,31 +1,48 @@
 {
   "entidades": [
     {
-      "id": "e_equipo",
-      "nombre": "Equipo",
+      "id": "jugador",
+      "nombre": "JUGADOR",
       "atributos": [
         "id",
         "nombre",
-        "puntos",
-        "pj",
-        "pg",
-        "pe",
-        "pp",
-        "gf",
-        "gc",
-        "es_nuestro",
-        "jornada_base"
+        "apellidos",
+        "dorsal",
+        "posicion",
+        "edad"
       ],
       "clave": [
         "id"
       ],
       "foranea": [],
-      "x": 120,
-      "y": 140
+      "x": 900,
+      "y": 90
     },
     {
-      "id": "e_partido",
-      "nombre": "Partido",
+      "id": "wdiario",
+      "nombre": "WELLNESS_DIARIO",
+      "atributos": [
+        "id",
+        "jugador_id",
+        "fecha",
+        "fatiga",
+        "calidad_sueno",
+        "dolor_muscular",
+        "estres",
+        "estado_animo"
+      ],
+      "clave": [
+        "id"
+      ],
+      "foranea": [
+        "jugador_id"
+      ],
+      "x": 1640,
+      "y": 90
+    },
+    {
+      "id": "partido",
+      "nombre": "PARTIDO",
       "atributos": [
         "id",
         "jornada",
@@ -43,86 +60,35 @@
       "foranea": [
         "equipo_id"
       ],
-      "x": 580,
-      "y": 140
+      "x": 600,
+      "y": 700
     },
     {
-      "id": "e_jugador",
-      "nombre": "Jugador",
+      "id": "equipo",
+      "nombre": "EQUIPO",
       "atributos": [
         "id",
         "nombre",
-        "apellidos",
-        "dorsal",
-        "posicion",
-        "edad"
+        "puntos",
+        "pj",
+        "pg",
+        "pe",
+        "pp",
+        "gf",
+        "gc",
+        "es_nuestro",
+        "jornada_base"
       ],
       "clave": [
         "id"
       ],
       "foranea": [],
-      "x": 1130,
-      "y": 140
+      "x": 230,
+      "y": 700
     },
     {
-      "id": "e_wdiario",
-      "nombre": "Wellness_diario",
-      "atributos": [
-        "id",
-        "jugador_id",
-        "fecha",
-        "fatiga",
-        "calidad_sueno",
-        "dolor_muscular",
-        "estres",
-        "estado_animo"
-      ],
-      "clave": [
-        "id"
-      ],
-      "foranea": [
-        "jugador_id"
-      ],
-      "x": 1620,
-      "y": 140
-    },
-    {
-      "id": "e_tarea",
-      "nombre": "Tarea",
-      "atributos": [
-        "id",
-        "nombre",
-        "parte",
-        "duracion",
-        "intensidad"
-      ],
-      "clave": [
-        "id"
-      ],
-      "foranea": [],
-      "x": 420,
-      "y": 640
-    },
-    {
-      "id": "e_entreno",
-      "nombre": "Entrenamiento",
-      "atributos": [
-        "id",
-        "fecha",
-        "hora",
-        "lugar",
-        "objetivo"
-      ],
-      "clave": [
-        "id"
-      ],
-      "foranea": [],
-      "x": 850,
-      "y": 640
-    },
-    {
-      "id": "e_pliga",
-      "nombre": "Partido_liga",
+      "id": "pliga",
+      "nombre": "PARTIDO_LIGA",
       "atributos": [
         "id",
         "jornada",
@@ -138,47 +104,81 @@
         "equipo_local_id",
         "equipo_visitante_id"
       ],
-      "x": 120,
-      "y": 640
+      "x": 230,
+      "y": 330
+    },
+    {
+      "id": "entreno",
+      "nombre": "ENTRENAMIENTO",
+      "atributos": [
+        "id",
+        "fecha",
+        "hora",
+        "lugar",
+        "objetivo"
+      ],
+      "clave": [
+        "id"
+      ],
+      "foranea": [],
+      "x": 1200,
+      "y": 700
+    },
+    {
+      "id": "tarea",
+      "nombre": "TAREA",
+      "atributos": [
+        "id",
+        "nombre",
+        "parte",
+        "duracion",
+        "intensidad"
+      ],
+      "clave": [
+        "id"
+      ],
+      "foranea": [],
+      "x": 1660,
+      "y": 700
     }
   ],
   "correspondencias": [
     {
-      "id": "r_enfrenta",
-      "nombre": "Se_enfrenta",
+      "id": "rellena",
+      "nombre": "RELLENA",
       "atributos": [],
       "clave": [],
       "foranea": [],
-      "x": 340,
-      "y": 140,
+      "x": 1300,
+      "y": 90,
       "conexiones": [
         {
-          "entidad": "e_equipo",
+          "entidad": "jugador",
           "cardinalidad": "1",
           "obligatoria": false
         },
         {
-          "entidad": "e_partido",
+          "entidad": "wdiario",
           "cardinalidad": "N",
           "obligatoria": true
         }
       ]
     },
     {
-      "id": "r_juega",
-      "nombre": "Juega",
+      "id": "juega",
+      "nombre": "JUEGA",
       "atributos": [
         "jugador_id",
         "partido_id",
+        "goles",
+        "tarjetas_amarillas",
+        "tarjetas_rojas",
         "cansancio",
         "dolor_muscular",
         "fatiga",
         "esfuerzo_percibido",
         "minutos",
-        "sprints",
-        "goles",
-        "tarjetas_amarillas",
-        "tarjetas_rojas"
+        "sprints"
       ],
       "clave": [
         "jugador_id",
@@ -188,76 +188,24 @@
         "jugador_id",
         "partido_id"
       ],
-      "x": 850,
-      "y": 140,
+      "x": 600,
+      "y": 330,
       "conexiones": [
         {
-          "entidad": "e_partido",
+          "entidad": "jugador",
+          "cardinalidad": "N",
+          "obligatoria": false
+        },
+        {
+          "entidad": "partido",
           "cardinalidad": "M",
           "obligatoria": false
-        },
-        {
-          "entidad": "e_jugador",
-          "cardinalidad": "N",
-          "obligatoria": false
         }
       ]
     },
     {
-      "id": "r_rellena",
-      "nombre": "Rellena",
-      "atributos": [],
-      "clave": [],
-      "foranea": [],
-      "x": 1380,
-      "y": 140,
-      "conexiones": [
-        {
-          "entidad": "e_jugador",
-          "cardinalidad": "1",
-          "obligatoria": false
-        },
-        {
-          "entidad": "e_wdiario",
-          "cardinalidad": "N",
-          "obligatoria": true
-        }
-      ]
-    },
-    {
-      "id": "r_tiene",
-      "nombre": "Tiene",
-      "atributos": [
-        "entrenamiento_id",
-        "tarea_id",
-        "orden"
-      ],
-      "clave": [
-        "entrenamiento_id",
-        "tarea_id"
-      ],
-      "foranea": [
-        "entrenamiento_id",
-        "tarea_id"
-      ],
-      "x": 640,
-      "y": 640,
-      "conexiones": [
-        {
-          "entidad": "e_tarea",
-          "cardinalidad": "M",
-          "obligatoria": false
-        },
-        {
-          "entidad": "e_entreno",
-          "cardinalidad": "N",
-          "obligatoria": false
-        }
-      ]
-    },
-    {
-      "id": "r_entrena",
-      "nombre": "Entrena",
+      "id": "entrena",
+      "nombre": "ENTRENA",
       "atributos": [
         "jugador_id",
         "entrenamiento_id",
@@ -276,58 +224,110 @@
         "jugador_id",
         "entrenamiento_id"
       ],
-      "x": 1130,
-      "y": 640,
+      "x": 1200,
+      "y": 330,
       "conexiones": [
         {
-          "entidad": "e_entreno",
-          "cardinalidad": "M",
+          "entidad": "jugador",
+          "cardinalidad": "N",
           "obligatoria": false
         },
         {
-          "entidad": "e_jugador",
-          "cardinalidad": "N",
+          "entidad": "entreno",
+          "cardinalidad": "M",
           "obligatoria": false
         }
       ]
     },
     {
-      "id": "r_local",
-      "nombre": "Juega_en_casa",
+      "id": "tiene",
+      "nombre": "TIENE",
+      "atributos": [
+        "entrenamiento_id",
+        "tarea_id",
+        "orden"
+      ],
+      "clave": [
+        "entrenamiento_id",
+        "tarea_id"
+      ],
+      "foranea": [
+        "entrenamiento_id",
+        "tarea_id"
+      ],
+      "x": 1430,
+      "y": 700,
+      "conexiones": [
+        {
+          "entidad": "entreno",
+          "cardinalidad": "N",
+          "obligatoria": false
+        },
+        {
+          "entidad": "tarea",
+          "cardinalidad": "M",
+          "obligatoria": false
+        }
+      ]
+    },
+    {
+      "id": "enfrenta",
+      "nombre": "SE_ENFRENTA",
       "atributos": [],
       "clave": [],
       "foranea": [],
-      "x": 40,
-      "y": 420,
+      "x": 415,
+      "y": 700,
       "conexiones": [
         {
-          "entidad": "e_equipo",
+          "entidad": "equipo",
           "cardinalidad": "1",
           "obligatoria": false
         },
         {
-          "entidad": "e_pliga",
+          "entidad": "partido",
           "cardinalidad": "N",
           "obligatoria": true
         }
       ]
     },
     {
-      "id": "r_visit",
-      "nombre": "Juega_fuera",
+      "id": "casa",
+      "nombre": "JUEGA_EN_CASA",
       "atributos": [],
       "clave": [],
       "foranea": [],
-      "x": 240,
-      "y": 420,
+      "x": 120,
+      "y": 560,
       "conexiones": [
         {
-          "entidad": "e_equipo",
+          "entidad": "equipo",
           "cardinalidad": "1",
           "obligatoria": false
         },
         {
-          "entidad": "e_pliga",
+          "entidad": "pliga",
+          "cardinalidad": "N",
+          "obligatoria": true
+        }
+      ]
+    },
+    {
+      "id": "fuera",
+      "nombre": "JUEGA_FUERA",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 360,
+      "y": 560,
+      "conexiones": [
+        {
+          "entidad": "equipo",
+          "cardinalidad": "1",
+          "obligatoria": false
+        },
+        {
+          "entidad": "pliga",
           "cardinalidad": "N",
           "obligatoria": true
         }
