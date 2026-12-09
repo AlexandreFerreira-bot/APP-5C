@@ -173,10 +173,10 @@ async function init(){
   user = data.session?.user ?? null;
   sb.auth.onAuthStateChange(async (_e, s) => {
     const antes = user?.id; user = s?.user ?? null; pintarUsuario();
-    if ((user?.id) !== antes) { if (user) await cargar(); render(); }
+    if ((user?.id) !== antes) { await cargar(); render(); }
   });
   pintarUsuario();
-  if (user) await cargar();
+  await cargar();
   render();
 }
 // Sin sesión no se ve ningún dato (son datos reales de menores)
@@ -225,6 +225,12 @@ async function doLogin(){
   $("#lgPass").value = ""; loginDlg.close(); toast("Sesión iniciada");
 }
 const puedeEditar = () => !!user;
+// Sin sesión se puede ver todo, pero guardar/borrar pide entrar
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if (!b || user) return;
+  if (/guardar|borrar|nuevo|añadir|quitar/i.test(b.getAttribute("onclick") || "")) {
+    ev.preventDefault(); ev.stopImmediatePropagation(); toast("Para guardar cambios, pulsa Entrar"); }
+}, true);
 const candado = () => puedeEditar() ? "" : `<p class="muted">🔒 Inicia sesión (botón <b>Entrar</b>) para guardar cambios.</p>`;
 
 /* ---------- Pestañas ---------- */
@@ -239,7 +245,6 @@ addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h !
 function render(){
   if (!sb) return;
   if (chart) { chart.destroy(); chart = null; }
-  if (!user) return vLogin();
   pintarTabs();
   ({planificar:vPlanificar, liga:vLiga, sesiones:vSesiones, wpre:()=>vSeccion('wpre'), rpe:()=>vSeccion('rpe'), fisicos:()=>vSeccion('fisicos'), stats:()=>vSeccion('stats'), diario:vDiario, jugadores:vJugadores, modelo:vModelo})[tab]();
 }
