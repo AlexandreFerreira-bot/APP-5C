@@ -42,21 +42,19 @@ insert into tarea (nombre, parte, duracion, intensidad) values
 insert into tiene (entrenamiento_id, tarea_id, orden)
 select e.id, t.id, t.id from entrenamiento e cross join tarea t;
 
--- Cada jugador en cada partido: estadísticas + wellness pre + RPE + físicos
-insert into juega (jugador_id, partido_id, goles, tarjetas_amarillas,
-                   cansancio, dolor_muscular, fatiga, esfuerzo_percibido, minutos, sprints)
-select j.id, p.id,
-       case when j.posicion = 'Portero' then 0 else floor(random()*2.2)::int end,
-       case when random() < 0.1 then 1 else 0 end,
-       1 + floor(random()*10), 1 + floor(random()*5), 1 + floor(random()*5),
-       6 + floor(random()*5), 5 + floor(random()*30), floor(random()*25)
+-- Cada jugador en cada partido y en cada entreno, con sus datos
+insert into juega (jugador_id, partido_id, goles, tarjetas_amarillas)
+select j.id, p.id, case when j.posicion = 'Portero' then 0 else floor(random()*2.2)::int end, case when random() < 0.1 then 1 else 0 end
 from jugador j cross join partido p;
-
-insert into entrena (jugador_id, entrenamiento_id, cansancio, dolor_muscular, fatiga,
-                     esfuerzo_percibido, minutos, sprints)
-select j.id, e.id, 1 + floor(random()*10), 1 + floor(random()*5), 1 + floor(random()*5),
-       4 + floor(random()*5), 75 + floor(random()*16), floor(random()*25)
-from jugador j cross join entrenamiento e;
+insert into entrena (jugador_id, entrenamiento_id) select j.id, e.id from jugador j cross join entrenamiento e;
+insert into wellness_pre_partido (jugador_id, partido_id, cansancio, dolor_muscular, fatiga)
+select jugador_id, partido_id, 1 + floor(random()*10), 1 + floor(random()*5), 1 + floor(random()*5) from juega;
+insert into rpe_partido (jugador_id, partido_id, esfuerzo_percibido) select jugador_id, partido_id, 6 + floor(random()*5) from juega;
+insert into datos_fisicos_partido (jugador_id, partido_id, minutos, sprints) select jugador_id, partido_id, 5 + floor(random()*30), floor(random()*25) from juega;
+insert into wellness_pre_entreno (jugador_id, entrenamiento_id, cansancio, dolor_muscular, fatiga)
+select jugador_id, entrenamiento_id, 1 + floor(random()*10), 1 + floor(random()*5), 1 + floor(random()*5) from entrena;
+insert into rpe_entreno (jugador_id, entrenamiento_id, esfuerzo_percibido) select jugador_id, entrenamiento_id, 4 + floor(random()*5) from entrena;
+insert into datos_fisicos_entreno (jugador_id, entrenamiento_id, minutos, sprints) select jugador_id, entrenamiento_id, 75 + floor(random()*16), floor(random()*25) from entrena;
 
 insert into wellness_diario (jugador_id, fecha, fatiga, calidad_sueno, dolor_muscular, estres, estado_animo)
 select j.id, d::date, 1 + floor(random()*5), 1 + floor(random()*5), 1 + floor(random()*5),
