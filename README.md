@@ -29,15 +29,14 @@ REGISTRO.md                   Checklist: hecho y pendiente
 
 ## Del modelo a las tablas
 
-13 entidades y 19 correspondencias (`modelo/modelo-er.json`, sin avisos en el Editor E-R). 16 tablas en Supabase.
+Modelo1 corregido (`modelo/modelo-er.json`, sin avisos en el Editor E-R): 10 entidades, 16 correspondencias y 19 tablas en Supabase.
 
 | Modelo E-R | Tipo | Tabla en Supabase |
 |---|---|---|
-| JUGADOR, EQUIPO, PARTIDO, PARTIDO_LIGA, ENTRENAMIENTO, TAREA, WELLNESS_DIARIO | entidades | una tabla cada una |
-| WELLNESS_PRE_PARTIDO / _ENTRENO, RPE_PARTIDO / _ENTRENO, DATOS_FISICOS_PARTIDO / _ENTRENO | entidades | una tabla cada una |
-| VALORA, PUNTÚA, REGISTRA, RELLENA (Jugador 1:N) | 1:N obligatoria | `jugador_id` en la entidad N |
-| CONLLEVA (Partido o Entrenamiento 1:N) | 1:N obligatoria | `partido_id` / `entrenamiento_id` en la entidad N |
-| SE_ENFRENTA, JUEGA_EN_CASA, JUEGA_FUERA (Equipo 1:N) | 1:N obligatoria | `equipo_id`, `equipo_local_id`, `equipo_visitante_id` |
+| JUGADOR, EQUIPO, PARTIDO, PARTIDO_LIGA, ENTRENAMIENTO, TAREA, WELLNESS_DIARIO, WELLNESS_PRE, RPE, DATOS_FISICOS | entidades | una tabla cada una |
+| VALORA, PUNTÚA, REGISTRA, RELLENA (Jugador 1:N, obligatoria) | 1:N | `jugador_id` en la entidad N |
+| CONLLEVA_… (Partido o Entrenamiento 1:N, opcional) | 1:N opcional → regla 5 | tabla propia `conlleva_…` con los dos ID |
+| SE_ENFRENTA, JUEGA_EN_CASA, JUEGA_FUERA (Equipo 1:N) | 1:N | `equipo_id`, `equipo_local_id`, `equipo_visitante_id` |
 | JUEGA (Jugador N:M Partido) | N:M | `juega`: goles, tarjetas amarillas y rojas |
 | ENTRENA (Jugador N:M Entrenamiento) | N:M | `entrena`: asistencia |
 | TIENE (Entrenamiento N:M Tarea) | N:M | `tiene`: orden |

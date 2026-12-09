@@ -47,14 +47,25 @@ insert into juega (jugador_id, partido_id, goles, tarjetas_amarillas)
 select j.id, p.id, case when j.posicion = 'Portero' then 0 else floor(random()*2.2)::int end, case when random() < 0.1 then 1 else 0 end
 from jugador j cross join partido p;
 insert into entrena (jugador_id, entrenamiento_id) select j.id, e.id from jugador j cross join entrenamiento e;
-insert into wellness_pre_partido (jugador_id, partido_id, cansancio, dolor_muscular, fatiga)
-select jugador_id, partido_id, 1 + floor(random()*10), 1 + floor(random()*5), 1 + floor(random()*5) from juega;
-insert into rpe_partido (jugador_id, partido_id, esfuerzo_percibido) select jugador_id, partido_id, 6 + floor(random()*5) from juega;
-insert into datos_fisicos_partido (jugador_id, partido_id, minutos, sprints) select jugador_id, partido_id, 5 + floor(random()*30), floor(random()*25) from juega;
-insert into wellness_pre_entreno (jugador_id, entrenamiento_id, cansancio, dolor_muscular, fatiga)
-select jugador_id, entrenamiento_id, 1 + floor(random()*10), 1 + floor(random()*5), 1 + floor(random()*5) from entrena;
-insert into rpe_entreno (jugador_id, entrenamiento_id, esfuerzo_percibido) select jugador_id, entrenamiento_id, 4 + floor(random()*5) from entrena;
-insert into datos_fisicos_entreno (jugador_id, entrenamiento_id, minutos, sprints) select jugador_id, entrenamiento_id, 75 + floor(random()*16), floor(random()*25) from entrena;
+-- Wellness pre, RPE y datos físicos: una fila por jugador y sesión + su CONLLEVA
+do $$ declare r record; nid bigint; begin
+  for r in select jugador_id, partido_id from juega loop
+    insert into wellness_pre (jugador_id, cansancio, dolor_muscular, fatiga) values (r.jugador_id, 1 + floor(random()*10), 1 + floor(random()*5), 1 + floor(random()*5)) returning id into nid;
+    insert into conlleva_wp_partido values (nid, r.partido_id);
+    insert into rpe (jugador_id, esfuerzo_percibido) values (r.jugador_id, 6 + floor(random()*5)) returning id into nid;
+    insert into conlleva_rpe_partido values (nid, r.partido_id);
+    insert into datos_fisicos (jugador_id, minutos, sprints) values (r.jugador_id, 5 + floor(random()*30), floor(random()*25)) returning id into nid;
+    insert into conlleva_df_partido values (nid, r.partido_id);
+  end loop;
+  for r in select jugador_id, entrenamiento_id from entrena loop
+    insert into wellness_pre (jugador_id, cansancio, dolor_muscular, fatiga) values (r.jugador_id, 1 + floor(random()*10), 1 + floor(random()*5), 1 + floor(random()*5)) returning id into nid;
+    insert into conlleva_wp_entreno values (nid, r.entrenamiento_id);
+    insert into rpe (jugador_id, esfuerzo_percibido) values (r.jugador_id, 4 + floor(random()*5)) returning id into nid;
+    insert into conlleva_rpe_entreno values (nid, r.entrenamiento_id);
+    insert into datos_fisicos (jugador_id, minutos, sprints) values (r.jugador_id, 75 + floor(random()*16), floor(random()*25)) returning id into nid;
+    insert into conlleva_df_entreno values (nid, r.entrenamiento_id);
+  end loop;
+end $$;
 
 insert into wellness_diario (jugador_id, fecha, fatiga, calidad_sueno, dolor_muscular, estres, estado_animo)
 select j.id, d::date, 1 + floor(random()*5), 1 + floor(random()*5), 1 + floor(random()*5),

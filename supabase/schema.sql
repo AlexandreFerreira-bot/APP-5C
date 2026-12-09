@@ -1,7 +1,7 @@
 -- =====================================================================
 --  QUINTO DATO — Esquema de base de datos (Supabase / PostgreSQL)
---  Es el paso a tablas del modelo E-R de modelo/modelo-er.json
---  (hecho con el Editor E-R, sin avisos de revisión).
+--  Es el paso a tablas del modelo E-R de modelo/modelo-er.json (Modelo1 corregido,
+--  hecho con el Editor E-R, sin avisos de revisión): 10 entidades, 16 correspondencias, 19 tablas.
 --  Uso en un proyecto vacío: SQL Editor > New query > pegar TODO > Run
 -- =====================================================================
 
@@ -120,64 +120,49 @@ create table tiene (
 );
 
 -- ---------------------------------------------------------------
--- WELLNESS PRE, RPE y DATOS FÍSICOS: una entidad para partidos y otra para entrenos
--- VALORA / PUNTÚA / REGISTRA (Jugador 1:N) y CONLLEVA (Partido o Entrenamiento 1:N)
+-- WELLNESS PRE, RPE y DATOS FÍSICOS (como en el Modelo1): una entidad cada una
+-- VALORA / PUNTÚA / REGISTRA: Jugador 1:N (obligatoria) → jugador_id en la entidad
 -- Wellness pre: cansancio 1 nada – 10 agotado · dolor 1 mucho – 5 nada · fatiga 1 muy cansado – 5 fresco
 -- RPE (esfuerzo_percibido) 1-10 tras la sesión
 -- ---------------------------------------------------------------
-create table wellness_pre_partido (
+create table wellness_pre (
   id bigint generated always as identity primary key,
   jugador_id bigint not null references jugador(id) on delete cascade,
-  partido_id bigint not null references partido(id) on delete cascade,
   cansancio smallint check (cansancio between 1 and 10),
   dolor_muscular smallint check (dolor_muscular between 1 and 5),
-  fatiga smallint check (fatiga between 1 and 5),
-  unique (jugador_id, partido_id));
-create table wellness_pre_entreno (
+  fatiga smallint check (fatiga between 1 and 5));
+create table rpe (
   id bigint generated always as identity primary key,
   jugador_id bigint not null references jugador(id) on delete cascade,
-  entrenamiento_id bigint not null references entrenamiento(id) on delete cascade,
-  cansancio smallint check (cansancio between 1 and 10),
-  dolor_muscular smallint check (dolor_muscular between 1 and 5),
-  fatiga smallint check (fatiga between 1 and 5),
-  unique (jugador_id, entrenamiento_id));
-create table rpe_partido (
+  esfuerzo_percibido smallint not null check (esfuerzo_percibido between 1 and 10));
+create table datos_fisicos (
   id bigint generated always as identity primary key,
   jugador_id bigint not null references jugador(id) on delete cascade,
-  partido_id bigint not null references partido(id) on delete cascade,
-  esfuerzo_percibido smallint not null check (esfuerzo_percibido between 1 and 10),
-  unique (jugador_id, partido_id));
-create table rpe_entreno (
-  id bigint generated always as identity primary key,
-  jugador_id bigint not null references jugador(id) on delete cascade,
-  entrenamiento_id bigint not null references entrenamiento(id) on delete cascade,
-  esfuerzo_percibido smallint not null check (esfuerzo_percibido between 1 and 10),
-  unique (jugador_id, entrenamiento_id));
-create table datos_fisicos_partido (
-  id bigint generated always as identity primary key,
-  jugador_id bigint not null references jugador(id) on delete cascade,
-  partido_id bigint not null references partido(id) on delete cascade,
   minutos smallint check (minutos between 0 and 200),
-  sprints smallint check (sprints >= 0),
-  unique (jugador_id, partido_id));
-create table datos_fisicos_entreno (
-  id bigint generated always as identity primary key,
-  jugador_id bigint not null references jugador(id) on delete cascade,
-  entrenamiento_id bigint not null references entrenamiento(id) on delete cascade,
-  minutos smallint check (minutos between 0 and 200),
-  sprints smallint check (sprints >= 0),
-  unique (jugador_id, entrenamiento_id));
+  sprints smallint check (sprints >= 0));
 
+-- CONLLEVA: Partido o Entrenamiento 1:N (opcional: cada registro es de un partido O de un entreno)
+-- Regla 5: 1:N opcional → tabla propia; su clave es la del lado N
+create table conlleva_wp_partido  (wellness_pre_id  bigint primary key references wellness_pre(id)  on delete cascade, partido_id       bigint not null references partido(id)       on delete cascade);
+create table conlleva_wp_entreno  (wellness_pre_id  bigint primary key references wellness_pre(id)  on delete cascade, entrenamiento_id bigint not null references entrenamiento(id) on delete cascade);
+create table conlleva_rpe_partido (rpe_id           bigint primary key references rpe(id)           on delete cascade, partido_id       bigint not null references partido(id)       on delete cascade);
+create table conlleva_rpe_entreno (rpe_id           bigint primary key references rpe(id)           on delete cascade, entrenamiento_id bigint not null references entrenamiento(id) on delete cascade);
+create table conlleva_df_partido  (datos_fisicos_id bigint primary key references datos_fisicos(id) on delete cascade, partido_id       bigint not null references partido(id)       on delete cascade);
+create table conlleva_df_entreno  (datos_fisicos_id bigint primary key references datos_fisicos(id) on delete cascade, entrenamiento_id bigint not null references entrenamiento(id) on delete cascade);
 
 -- ---------------------------------------------------------------
 -- VISTA: carga UA = RPE × minutos (dato derivado, no se guarda)
 -- ---------------------------------------------------------------
 create view carga_ua with (security_invoker = true) as
-select r.jugador_id, p.fecha, 'partido'::text as tipo, r.partido_id as sesion_id, r.esfuerzo_percibido, d.minutos, r.esfuerzo_percibido * d.minutos as carga_ua
-from rpe_partido r join datos_fisicos_partido d using (jugador_id, partido_id) join partido p on p.id = r.partido_id where d.minutos is not null
+select r.jugador_id, p.fecha, 'partido'::text as tipo, cr.partido_id as sesion_id, r.esfuerzo_percibido, d.minutos, r.esfuerzo_percibido * d.minutos as carga_ua
+from rpe r join conlleva_rpe_partido cr on cr.rpe_id = r.id
+join conlleva_df_partido cd on cd.partido_id = cr.partido_id join datos_fisicos d on d.id = cd.datos_fisicos_id and d.jugador_id = r.jugador_id
+join partido p on p.id = cr.partido_id where d.minutos is not null
 union all
-select r.jugador_id, e.fecha, 'entreno', r.entrenamiento_id, r.esfuerzo_percibido, d.minutos, r.esfuerzo_percibido * d.minutos
-from rpe_entreno r join datos_fisicos_entreno d using (jugador_id, entrenamiento_id) join entrenamiento e on e.id = r.entrenamiento_id where d.minutos is not null;
+select r.jugador_id, e.fecha, 'entreno', cr.entrenamiento_id, r.esfuerzo_percibido, d.minutos, r.esfuerzo_percibido * d.minutos
+from rpe r join conlleva_rpe_entreno cr on cr.rpe_id = r.id
+join conlleva_df_entreno cd on cd.entrenamiento_id = cr.entrenamiento_id join datos_fisicos d on d.id = cd.datos_fisicos_id and d.jugador_id = r.jugador_id
+join entrenamiento e on e.id = cr.entrenamiento_id where d.minutos is not null;
 
 -- ---------------------------------------------------------------
 -- SEGURIDAD (RLS): datos de menores → solo usuarios con sesión
@@ -188,7 +173,8 @@ declare t text;
 begin
   foreach t in array array['jugador','equipo','partido','partido_liga','entrenamiento','tarea',
                            'wellness_diario','juega','entrena','tiene',
-                           'wellness_pre_partido','wellness_pre_entreno','rpe_partido','rpe_entreno','datos_fisicos_partido','datos_fisicos_entreno']
+                           'wellness_pre','rpe','datos_fisicos','conlleva_wp_partido','conlleva_wp_entreno',
+                           'conlleva_rpe_partido','conlleva_rpe_entreno','conlleva_df_partido','conlleva_df_entreno']
   loop
     execute format('alter table %I enable row level security', t);
     execute format('create policy "edicion" on %I for all to authenticated using (true) with check (true)', t);
