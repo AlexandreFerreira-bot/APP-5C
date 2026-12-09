@@ -144,7 +144,12 @@ const bienDia = w => w ? Math.round(((w.fatiga + w.calidad_sueno + w.dolor_muscu
 let sb = null, user = null, tab = "planificar", chart = null;
 const D = {}; // datos cargados
 // Tablas del modelo E-R (mismas que el JSON del Editor E-R en modelo/modelo-er.json)
-const TABLAS = ["jugador","equipo","partido","partido_liga","entrenamiento","tarea","juega","entrena","tiene","wellness_diario"];
+const TABLAS = ["jugador","equipo","partido","partido_liga","entrenamiento","tarea","juega","entrena","tiene","wellness_diario",
+  "wellness_pre_partido","wellness_pre_entreno","rpe_partido","rpe_entreno","datos_fisicos_partido","datos_fisicos_entreno"];
+// Tabla de cada dato según sea partido (p) o entreno (e)
+const TABLA_DATO = { wpre: { p: "wellness_pre_partido", e: "wellness_pre_entreno" }, rpe: { p: "rpe_partido", e: "rpe_entreno" },
+  fisicos: { p: "datos_fisicos_partido", e: "datos_fisicos_entreno" }, stats: { p: "juega" } };
+const CAMPOS_DATO = ["cansancio","dolor_muscular","fatiga","esfuerzo_percibido","minutos","sprints"];
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -184,6 +189,13 @@ async function cargar(){
   const res = await Promise.all(TABLAS.map(t => sb.from(t).select("*")));
   res.forEach((r, i) => { if (r.error) { toast("Error al leer " + TABLAS[i]); console.error(r.error); } D[TABLAS[i]] = r.data || []; });
   D.jugador.sort((a,b) => (a.dorsal ?? 99) - (b.dorsal ?? 99));
+  // Junta en cada participación (JUEGA / ENTRENA) su wellness pre, RPE y datos físicos
+  const juntar = (lista, col, tablas) => lista.map(r => {
+    const o = { ...r }; CAMPOS_DATO.forEach(k => o[k] = null);
+    tablas.forEach(t => { const x = D[t].find(y => y.jugador_id === r.jugador_id && y[col] === r[col]); if (x) CAMPOS_DATO.forEach(k => { if (k in x) o[k] = x[k]; }); });
+    return o; });
+  D.juega   = juntar(D.juega,   "partido_id",       ["wellness_pre_partido","rpe_partido","datos_fisicos_partido"]);
+  D.entrena = juntar(D.entrena, "entrenamiento_id", ["wellness_pre_entreno","rpe_entreno","datos_fisicos_entreno"]);
   // Vistas de ayuda: nombre del rival, clasificación y datos de cada participación
   D.partido.forEach(p => p.rival = D.equipo.find(e => e.id === p.equipo_id)?.nombre ?? "?");
   D.clasificacion = D.equipo.map(e => ({ ...e, equipo: e.nombre }));
@@ -744,22 +756,31 @@ function vSeccion(clave){
 }
 async function guardarSeccion(clave){
   const S = SECCIONES[clave], tipo = sesSel[0], sid = +sesSel.slice(1), col = colSesion(tipo);
-  const tabla = tipo === "p" ? "juega" : "entrena", lista = tipo === "p" ? D.juega : D.entrena;
+  const part = tipo === "p" ? "juega" : "entrena", lista = tipo === "p" ? D.juega : D.entrena;
+  const destino = TABLA_DATO[clave][tipo];   // tabla propia del dato (wellness pre, RPE, físicos) o JUEGA para goles
   const val = {};
   document.querySelectorAll("#app input[data-k]").forEach(i => { (val[i.dataset.j] ??= {})[i.dataset.k] = i.value === "" ? null : +i.value; });
   const marcados = [...document.querySelectorAll("#app .jugo:checked")].map(c => +c.dataset.j);
-  // Fuera de rango
   for (const jid of marcados) for (const [k,t,a,b] of S.campos) { const v = val[jid]?.[k]; if (v != null && (v < a || v > b)) return toast(`${t}: tiene que estar entre ${a} y ${b}`); }
-  // 1) Los marcados: se guardan SOLO las columnas de esta sección (lo demás de la fila se mantiene)
-  const filas = marcados.map(jid => { const f = { jugador_id: jid, [col]: sid }; S.campos.forEach(([k]) => f[k] = val[jid]?.[k] ?? (["goles","tarjetas_amarillas","tarjetas_rojas"].includes(k) ? 0 : null)); return f; });
-  let r = filas.length ? await sb.from(tabla).upsert(filas, { onConflict: `jugador_id,${col}` }) : { error: null };
+  const filas = marcados.map(jid => { const f = { jugador_id: jid, [col]: sid }; S.campos.forEach(([k]) => f[k] = val[jid]?.[k] ?? (destino === "juega" ? 0 : null)); return f; });
+  let r = { error: null };
+  // 1) Participación: el jugador queda marcado como "Jugó/Asistió" (sin tocar sus goles)
+  if (destino !== part && marcados.length)
+    r = await sb.from(part).upsert(marcados.map(j => ({ jugador_id: j, [col]: sid })), { onConflict: `jugador_id,${col}`, ignoreDuplicates: true });
+  // 2) El dato en su tabla: se guardan los que tienen algo escrito y se borran los que se dejaron en blanco
+  const conDatos = destino === part ? filas : filas.filter(f => S.campos.some(([k]) => f[k] != null));
+  if (!r.error && conDatos.length) r = await sb.from(destino).upsert(conDatos, { onConflict: `jugador_id,${col}` });
+  const vacios = destino === part ? [] : filas.filter(f => !S.campos.some(([k]) => f[k] != null)).map(f => f.jugador_id);
+  if (!r.error && vacios.length) r = await sb.from(destino).delete().eq(col, sid).in("jugador_id", vacios);
   if (r.error) { console.error(r.error); return toast("No se pudo guardar: " + r.error.message); }
-  // 2) Los desmarcados que estaban: ya no participaron en esta sesión
+  // 3) Los desmarcados que estaban: ya no participaron en esta sesión
   const quitar = lista.filter(x => x[col] === sid && !marcados.includes(x.jugador_id)).map(x => x.jugador_id);
   if (quitar.length) {
-    if (!confirm(`Has desmarcado a ${quitar.length} jugador(es). Se quitarán de esta sesión con todos sus datos (wellness, RPE, físicos${tipo==="p"?", goles y tarjetas":""}). ¿Seguir?`)) { await cargar(); return render(); }
-    r = await sb.from(tabla).delete().eq(col, sid).in("jugador_id", quitar);
-    if (r.error) return toast("No se pudo quitar: " + r.error.message);
+    if (!confirm(`Has desmarcado a ${quitar.length} jugador(es). Se quitarán de esta sesión con todos sus datos (wellness pre, RPE, físicos${tipo==="p"?", goles y tarjetas":""}). ¿Seguir?`)) { await cargar(); return render(); }
+    for (const t of [part, TABLA_DATO.wpre[tipo], TABLA_DATO.rpe[tipo], TABLA_DATO.fisicos[tipo]]) {
+      r = await sb.from(t).delete().eq(col, sid).in("jugador_id", quitar);
+      if (r.error) return toast("No se pudo quitar: " + r.error.message);
+    }
   }
   toast(`${S.titulo.split(" (")[0]} guardado`); await cargar(); render();
 }
