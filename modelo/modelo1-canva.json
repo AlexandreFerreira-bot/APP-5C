@@ -12,12 +12,9 @@
         "EDAD"
       ],
       "clave": [
-        "ID JUGADOR",
-        "NOMBRE"
+        "ID JUGADOR"
       ],
-      "foranea": [
-        "NOMBRE"
-      ],
+      "foranea": [],
       "x": 840,
       "y": 80
     },
@@ -26,23 +23,16 @@
       "nombre": "WELLNESS PRE PARTIDO/ENTRENO",
       "atributos": [
         "ID WELLNESS PRE",
-        "FECHA",
-        "HORA",
-        "NOMBRE",
+        "ID JUGADOR",
         "CANSANCIO",
         "DOLOR MUSCULAR",
         "FATIGA"
       ],
       "clave": [
-        "ID WELLNESS PRE",
-        "FECHA",
-        "HORA",
-        "NOMBRE"
+        "ID WELLNESS PRE"
       ],
       "foranea": [
-        "FECHA",
-        "HORA",
-        "NOMBRE"
+        "ID JUGADOR"
       ],
       "x": 445,
       "y": 410
@@ -52,21 +42,14 @@
       "nombre": "RPE PARTIDO/ENTRENO",
       "atributos": [
         "ID RPE",
-        "FECHA",
-        "HORA",
-        "NOMBRE",
+        "ID JUGADOR",
         "ESFUERZO PERCIBIDO"
       ],
       "clave": [
-        "ID RPE",
-        "FECHA",
-        "HORA",
-        "NOMBRE"
+        "ID RPE"
       ],
       "foranea": [
-        "FECHA",
-        "HORA",
-        "NOMBRE"
+        "ID JUGADOR"
       ],
       "x": 840,
       "y": 460
@@ -76,22 +59,15 @@
       "nombre": "DATOS FÍSICOS",
       "atributos": [
         "ID REGISTRO",
-        "FECHA",
-        "HORA",
-        "NOMBRE",
+        "ID JUGADOR",
         "MINUTOS",
         "Nº DE SPRINTS"
       ],
       "clave": [
-        "ID REGISTRO",
-        "FECHA",
-        "HORA",
-        "NOMBRE"
+        "ID REGISTRO"
       ],
       "foranea": [
-        "FECHA",
-        "HORA",
-        "NOMBRE"
+        "ID JUGADOR"
       ],
       "x": 1235,
       "y": 460
@@ -101,9 +77,8 @@
       "nombre": "WELLNESS DIARIO",
       "atributos": [
         "ID WELLNESS DIARIO",
+        "ID JUGADOR",
         "FECHA",
-        "HORA",
-        "NOMBRE",
         "FATIGA",
         "CALIDAD DEL SUEÑO",
         "DOLOR MUSCULAR",
@@ -111,15 +86,10 @@
         "ESTADO DE ÁNIMO"
       ],
       "clave": [
-        "ID WELLNESS DIARIO",
-        "FECHA",
-        "HORA",
-        "NOMBRE"
+        "ID WELLNESS DIARIO"
       ],
       "foranea": [
-        "FECHA",
-        "HORA",
-        "NOMBRE"
+        "ID JUGADOR"
       ],
       "x": 1585,
       "y": 460
@@ -129,23 +99,18 @@
       "nombre": "PARTIDO",
       "atributos": [
         "ID PARTIDO",
+        "JORNADA",
         "FECHA",
         "HORA",
         "LUGAR",
-        "RIVAL",
         "CONDICIÓN",
         "GOLES A FAVOR",
         "GOLES EN CONTRA"
       ],
       "clave": [
-        "ID PARTIDO",
-        "FECHA",
-        "HORA"
+        "ID PARTIDO"
       ],
-      "foranea": [
-        "FECHA",
-        "HORA"
-      ],
+      "foranea": [],
       "x": 385,
       "y": 890
     },
@@ -160,14 +125,9 @@
         "OBJETIVO"
       ],
       "clave": [
-        "ID ENTRENAMIENTO",
-        "FECHA",
-        "HORA"
+        "ID ENTRENAMIENTO"
       ],
-      "foranea": [
-        "FECHA",
-        "HORA"
-      ],
+      "foranea": [],
       "x": 1370,
       "y": 880
     },
@@ -182,12 +142,9 @@
         "INTENSIDAD"
       ],
       "clave": [
-        "ID TAREA",
-        "NOMBRE"
+        "ID TAREA"
       ],
-      "foranea": [
-        "NOMBRE"
-      ],
+      "foranea": [],
       "x": 810,
       "y": 915
     },
@@ -215,19 +172,19 @@
       "id": "juega",
       "nombre": "JUEGA",
       "atributos": [
-        "FECHA",
-        "HORA",
+        "ID JUGADOR",
+        "ID PARTIDO",
         "GOLES",
-        "ASISTENCIAS",
-        "TARJETAS"
+        "TARJETAS AMARILLAS",
+        "TARJETAS ROJAS"
       ],
       "clave": [
-        "FECHA",
-        "HORA"
+        "ID JUGADOR",
+        "ID PARTIDO"
       ],
       "foranea": [
-        "FECHA",
-        "HORA"
+        "ID JUGADOR",
+        "ID PARTIDO"
       ],
       "x": 100,
       "y": 465,
@@ -240,7 +197,11 @@
         {
           "entidad": "partido",
           "cardinalidad": "N",
-          "obligatoria": false
+          "obligatoria": false,
+          "ruta": {
+            "pr": "r",
+            "pe": "l"
+          }
         }
       ]
     },
@@ -261,7 +222,11 @@
         {
           "entidad": "wpre",
           "cardinalidad": "N",
-          "obligatoria": false
+          "obligatoria": true,
+          "ruta": {
+            "pr": "b",
+            "pe": "t"
+          }
         }
       ]
     },
@@ -282,7 +247,11 @@
         {
           "entidad": "rpe",
           "cardinalidad": "N",
-          "obligatoria": false
+          "obligatoria": true,
+          "ruta": {
+            "pr": "b",
+            "pe": "r"
+          }
         }
       ]
     },
@@ -303,7 +272,11 @@
         {
           "entidad": "dfis",
           "cardinalidad": "N",
-          "obligatoria": false
+          "obligatoria": true,
+          "ruta": {
+            "pr": "b",
+            "pe": "t"
+          }
         }
       ]
     },
@@ -324,79 +297,153 @@
         {
           "entidad": "wdia",
           "cardinalidad": "N",
-          "obligatoria": false
+          "obligatoria": true,
+          "ruta": {
+            "pr": "b",
+            "pe": "t"
+          }
         }
       ]
     },
     {
       "id": "c1",
       "nombre": "CONLLEVA",
-      "atributos": [],
-      "clave": [],
-      "foranea": [],
+      "atributos": [
+        "ID WELLNESS PRE",
+        "ID PARTIDO"
+      ],
+      "clave": [
+        "ID WELLNESS PRE"
+      ],
+      "foranea": [
+        "ID WELLNESS PRE",
+        "ID PARTIDO"
+      ],
       "x": 360,
       "y": 660,
       "conexiones": [
         {
           "entidad": "wpre",
           "cardinalidad": "N",
-          "obligatoria": false
+          "obligatoria": false,
+          "ruta": {
+            "pr": "t",
+            "pe": "b"
+          }
         },
         {
           "entidad": "partido",
           "cardinalidad": "1",
-          "obligatoria": false
+          "obligatoria": false,
+          "ruta": {
+            "pr": "b",
+            "pe": "t"
+          }
         }
-      ]
+      ],
+      "ab": {
+        "dx": 50,
+        "dy": 0
+      }
     },
     {
       "id": "c2",
       "nombre": "CONLLEVA",
-      "atributos": [],
-      "clave": [],
-      "foranea": [],
+      "atributos": [
+        "ID WELLNESS PRE",
+        "ID ENTRENAMIENTO"
+      ],
+      "clave": [
+        "ID WELLNESS PRE"
+      ],
+      "foranea": [
+        "ID WELLNESS PRE",
+        "ID ENTRENAMIENTO"
+      ],
       "x": 535,
       "y": 660,
       "conexiones": [
         {
           "entidad": "wpre",
           "cardinalidad": "N",
-          "obligatoria": false
+          "obligatoria": false,
+          "ruta": {
+            "pr": "r",
+            "pe": "r"
+          }
         },
         {
           "entidad": "entreno",
           "cardinalidad": "1",
-          "obligatoria": false
+          "obligatoria": false,
+          "ruta": {
+            "pr": "b",
+            "pe": "t",
+            "pos": 843
+          }
         }
-      ]
+      ],
+      "ab": {
+        "dx": 50,
+        "dy": 0
+      }
     },
     {
       "id": "c3",
       "nombre": "CONLLEVA",
-      "atributos": [],
-      "clave": [],
-      "foranea": [],
+      "atributos": [
+        "ID RPE",
+        "ID PARTIDO"
+      ],
+      "clave": [
+        "ID RPE"
+      ],
+      "foranea": [
+        "ID RPE",
+        "ID PARTIDO"
+      ],
       "x": 755,
       "y": 660,
       "conexiones": [
         {
           "entidad": "rpe",
           "cardinalidad": "N",
-          "obligatoria": false
+          "obligatoria": false,
+          "ruta": {
+            "pr": "l",
+            "pe": "l"
+          }
         },
         {
           "entidad": "partido",
           "cardinalidad": "1",
-          "obligatoria": false
+          "obligatoria": false,
+          "ruta": {
+            "pr": "b",
+            "pe": "r",
+            "pos": 878
+          }
         }
-      ]
+      ],
+      "ab": {
+        "dx": 50,
+        "dy": 0
+      }
     },
     {
       "id": "c4",
       "nombre": "CONLLEVA",
-      "atributos": [],
-      "clave": [],
-      "foranea": [],
+      "atributos": [
+        "ID RPE",
+        "ID ENTRENAMIENTO"
+      ],
+      "clave": [
+        "ID RPE"
+      ],
+      "foranea": [
+        "ID RPE",
+        "ID ENTRENAMIENTO"
+      ],
       "x": 925,
       "y": 660,
       "conexiones": [
@@ -408,69 +455,118 @@
         {
           "entidad": "entreno",
           "cardinalidad": "1",
-          "obligatoria": false
+          "obligatoria": false,
+          "ruta": {
+            "pr": "b",
+            "pe": "t",
+            "pos": 760
+          }
         }
-      ]
+      ],
+      "ab": {
+        "dx": 50,
+        "dy": 0
+      }
     },
     {
       "id": "c5",
       "nombre": "CONLLEVA",
-      "atributos": [],
-      "clave": [],
-      "foranea": [],
+      "atributos": [
+        "ID REGISTRO",
+        "ID PARTIDO"
+      ],
+      "clave": [
+        "ID REGISTRO"
+      ],
+      "foranea": [
+        "ID REGISTRO",
+        "ID PARTIDO"
+      ],
       "x": 1150,
       "y": 660,
       "conexiones": [
         {
           "entidad": "dfis",
           "cardinalidad": "N",
-          "obligatoria": false
+          "obligatoria": false,
+          "ruta": {
+            "pr": "l",
+            "pe": "l"
+          }
         },
         {
           "entidad": "partido",
           "cardinalidad": "1",
-          "obligatoria": false
+          "obligatoria": false,
+          "ruta": {
+            "pr": "b",
+            "pe": "r",
+            "pos": 878
+          }
         }
-      ]
+      ],
+      "ab": {
+        "dx": 50,
+        "dy": 0
+      }
     },
     {
       "id": "c6",
       "nombre": "CONLLEVA",
-      "atributos": [],
-      "clave": [],
-      "foranea": [],
+      "atributos": [
+        "ID REGISTRO",
+        "ID ENTRENAMIENTO"
+      ],
+      "clave": [
+        "ID REGISTRO"
+      ],
+      "foranea": [
+        "ID REGISTRO",
+        "ID ENTRENAMIENTO"
+      ],
       "x": 1320,
       "y": 660,
       "conexiones": [
         {
           "entidad": "dfis",
           "cardinalidad": "N",
-          "obligatoria": false
+          "obligatoria": false,
+          "ruta": {
+            "pr": "t",
+            "pe": "r"
+          }
         },
         {
           "entidad": "entreno",
           "cardinalidad": "1",
-          "obligatoria": false
+          "obligatoria": false,
+          "ruta": {
+            "pr": "r",
+            "pe": "r",
+            "pos": 1490
+          }
         }
-      ]
+      ],
+      "ab": {
+        "dx": 50,
+        "dy": 0
+      }
     },
     {
       "id": "tiene",
       "nombre": "TIENE",
       "atributos": [
-        "FECHA",
-        "HORA",
-        "NOMBRE"
+        "ID ENTRENAMIENTO",
+        "ID TAREA",
+        "ORDEN"
       ],
       "clave": [
-        "FECHA",
-        "HORA",
-        "NOMBRE"
+        "ID ENTRENAMIENTO",
+        "ID TAREA"
       ],
       "foranea": [
-        "FECHA",
-        "HORA",
-        "NOMBRE"
+        "ID ENTRENAMIENTO",
+        "ID TAREA"
       ],
       "x": 1100,
       "y": 960,
@@ -491,19 +587,19 @@
       "id": "enfrenta",
       "nombre": "SE ENFRENTA",
       "atributos": [
-        "ID LOCAL",
-        "ID VISITANTE",
+        "ID PARTIDO",
+        "ID EQUIPO",
         "JORNADA",
         "GOLES LOCAL",
         "GOLES VISITANTE"
       ],
       "clave": [
-        "ID LOCAL",
-        "ID VISITANTE"
+        "ID PARTIDO",
+        "ID EQUIPO"
       ],
       "foranea": [
-        "ID LOCAL",
-        "ID VISITANTE"
+        "ID PARTIDO",
+        "ID EQUIPO"
       ],
       "x": 110,
       "y": 680,
@@ -514,7 +610,7 @@
       "conexiones": [
         {
           "entidad": "equipo",
-          "cardinalidad": "N",
+          "cardinalidad": "M",
           "obligatoria": false,
           "ruta": {
             "pr": "l",
@@ -522,12 +618,12 @@
           }
         },
         {
-          "entidad": "equipo",
-          "cardinalidad": "M",
+          "entidad": "partido",
+          "cardinalidad": "N",
           "obligatoria": false,
           "ruta": {
             "pr": "r",
-            "pe": "r"
+            "pe": "l"
           }
         }
       ]
