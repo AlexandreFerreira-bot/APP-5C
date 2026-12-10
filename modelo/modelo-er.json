@@ -5,7 +5,6 @@
       "nombre": "JUGADOR",
       "atributos": [
         "ID JUGADOR",
-        "APELLIDOS",
         "DORSAL",
         "POSICIÓN",
         "EDAD"
