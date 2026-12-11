@@ -366,9 +366,10 @@ function vPlanificar(){
     <div class="row">${OBJETIVOS.map(o => `<button class="btn small ${o===PLAN.objetivo?"":"ghost"}" onclick="cambiarObjetivo('${o}')">${o}</button>`).join("")}</div>
 
     <h3 style="font:700 19px var(--cond);margin:18px 0 8px">2. Tareas <span class="muted" style="font-family:var(--texto);font-weight:400">· ${minTot} minutos en total</span></h3>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px">
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:8px">
       ${tareasOrd.map(t => `<label style="display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--linea);border-radius:3px;cursor:pointer;${PLAN.tareas.has(t.id)?"background:var(--rojo-claro);border-color:var(--rojo)":""}">
         <input type="checkbox" ${PLAN.tareas.has(t.id)?"checked":""} onchange="PLAN.tareas[this.checked?'add':'delete'](${t.id});render()" style="accent-color:var(--rojo)">
+        ${miniTarea(t)}
         <span style="flex:1">${recomendada(t, PLAN.objetivo) ? "★ " : ""}${esc(t.nombre)}<br><span class="muted">${esc(t.parte||"")} · ${t.duracion ?? "?"}'</span></span>
         <span class="pill ${t.intensidad==="alta"?"r":t.intensidad==="media"?"y":"g"}">${esc(t.intensidad||"")}</span></label>`).join("")}
     </div>
@@ -388,6 +389,38 @@ function vPlanificar(){
     <p class="muted">Al guardar se crea el entrenamiento con sus tareas y los convocados quedan marcados como «Asistió»; después metes su wellness pre, RPE y datos físicos en sus pestañas.</p>
   </div>`;
   pintarUA();
+}
+/* Miniatura de cada tarea: pista de fútbol sala con jugadores (rojo = nosotros, gris = rival) */
+function miniTarea(t){
+  const n = (t.nombre||"").toLowerCase(), id = "mk" + t.id;
+  let g = "";
+  const P = (x,y,c="#C8102E") => g += `<circle cx="${x}" cy="${y}" r="3.2" fill="${c}" stroke="#fff" stroke-width="1"/>`;
+  const R = (x,y) => P(x,y,"#4A4F55"), C = (x,y) => P(x,y,"#F2B705");
+  const B = (x,y) => g += `<circle cx="${x}" cy="${y}" r="1.8" fill="#111"/>`;
+  const F = (x1,y1,x2,y2,d=0) => g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#111" stroke-width="1" ${d?'stroke-dasharray="2 2"':''} marker-end="url(#${id})"/>`;
+  const K = (x,y) => g += `<path d="M${x-2.5} ${y+2}L${x} ${y-2.5}L${x+2.5} ${y+2}Z" fill="#F28C28"/>`;
+  const MP = (x,y) => g += `<rect x="${x-1.5}" y="${y-4}" width="3" height="8" fill="#fff" stroke="#111" stroke-width=".8"/>`;
+  if (/rondo/.test(n)) { [[50,14],[68,30],[50,46],[32,30]].forEach(p=>P(...p)); R(50,30); B(52,16); F(50,14,66,28); F(68,30,52,44,1); }
+  else if (/activaci|movilidad/.test(n)) { [20,35,50,65,80].forEach((x,i)=>K(x,i%2?22:38)); P(10,30); B(13,31); g += `<path d="M12 30 Q20 46 35 22 T65 22 T88 30" fill="none" stroke="#111" stroke-width="1" stroke-dasharray="2 2" marker-end="url(#${id})"/>`; }
+  else if (/rueda/.test(n)) { [[30,15],[60,15],[60,45],[30,45]].forEach(p=>P(...p)); F(30,15,57,15); F(60,15,60,42); F(60,45,33,45); F(60,45,92,32,1); B(32,16); }
+  else if (/posesi|comodin/.test(n)) { [[30,18],[45,40],[60,20],[72,42]].forEach(p=>P(...p)); [[38,28],[52,30],[64,32],[48,16]].forEach(p=>R(...p)); C(20,30); C(82,30); B(31,20); F(30,18,57,20); F(60,20,80,29,1); }
+  else if (/presi[oó]n tras/.test(n)) { R(50,30); B(53,30); [[34,18],[34,44],[66,16],[66,44]].forEach(p=>{P(...p); F(p[0],p[1],p[0]+(50-p[0])*.7,p[1]+(30-p[1])*.7);}); [[78,30],[25,30]].forEach(p=>R(...p)); }
+  else if (/2x1|3x2|finalizaci/.test(n)) { P(55,22); P(55,40); R(75,30); R(95,30); B(58,22); F(55,22,70,22); F(55,40,85,36,1); F(70,22,92,28); }
+  else if (/miniporter/.test(n)) { MP(4,30); MP(96,30); [[25,18],[30,42],[40,30]].forEach(p=>P(...p)); [[60,20],[65,40],[75,30]].forEach(p=>R(...p)); B(42,31); F(40,30,58,28,1); }
+  else if (/salida de presi/.test(n)) { R(10,30); [[22,15],[22,45],[38,22],[38,40]].forEach(p=>P(...p)); [[28,26],[30,36],[48,15],[48,45]].forEach(p=>R(...p)); B(24,16); F(22,15,36,21); F(38,22,62,22,1); F(38,40,62,42,1); }
+  else if (/inferioridad|2x3/.test(n)) { R(96,30); P(80,24); P(80,38); [[55,16],[58,30],[55,44]].forEach(p=>R(...p)); B(60,30); F(58,30,74,30,1); F(80,24,70,28); }
+  else if (/c[oó]rner|banda/.test(n)) { P(98,2); B(96,4); [[80,20],[84,32],[74,40]].forEach(p=>P(...p)); [[86,22],[88,30],[80,38]].forEach(p=>R(...p)); F(96,4,82,20); F(80,20,92,28,1); }
+  else if (/falta|5x4/.test(n)) { B(62,30); P(64,30); [[80,22],[80,27],[80,32]].forEach(p=>R(...p)); R(96,30); [[50,15],[50,45],[70,15],[70,45]].forEach(p=>P(...p)); F(64,30,72,15); F(70,15,92,26,1); }
+  else if (/partido|5x5/.test(n)) { [[6,30],[22,18],[22,42],[38,22],[40,38]].forEach(p=>P(...p)); [[94,30],[78,18],[78,42],[62,22],[60,38]].forEach(p=>R(...p)); B(50,30); F(40,38,56,40,1); }
+  else if (/t[eé]cnica|conducci/.test(n)) { [30,42,54,66].forEach((x,i)=>K(x,i%2?26:34)); P(16,30); B(19,30); g += `<path d="M19 30 Q30 22 42 30 T66 30" fill="none" stroke="#111" stroke-width="1" stroke-dasharray="2 2"/>`; F(68,30,93,30); }
+  else if (/compensat/.test(n)) { [20,40,60,80].forEach(x=>K(x,46)); P(30,26); P(55,26); g += `<path d="M18 20 h70" stroke="#111" stroke-width="1" stroke-dasharray="1 3"/>`; F(30,26,48,26,1); }
+  else if (/estiramiento|charla/.test(n)) { R(50,30); for (let i=0;i<8;i++){ const a=i*Math.PI/4; P(50+16*Math.cos(a), 30+16*Math.sin(a)); } }
+  else { P(35,22); P(35,40); R(60,30); B(38,22); F(35,22,55,22); F(35,40,80,32,1); }
+  return `<svg viewBox="0 0 100 60" width="96" height="58" style="flex:none;border-radius:3px;background:#EAD9BF" aria-label="Esquema de ${esc(t.nombre)}">
+    <defs><marker id="${id}" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#111"/></marker></defs>
+    <g fill="none" stroke="#fff" stroke-width="1"><rect x="1" y="1" width="98" height="58"/><line x1="50" y1="1" x2="50" y2="59"/><circle cx="50" cy="30" r="7"/>
+    <path d="M1 14 A16 16 0 0 1 1 46"/><path d="M99 14 A16 16 0 0 0 99 46"/></g>
+    <rect x="0" y="25" width="2" height="10" fill="#C8102E"/><rect x="98" y="25" width="2" height="10" fill="#C8102E"/>${g}</svg>`;
 }
 function cambiarObjetivo(o){ PLAN.objetivo = o; PLAN.tareas = null; render(); }
 async function guardarPlan(){
