@@ -21,7 +21,7 @@ function vChat(){
   <div class="chat ${ent ? "ent" : ""}">
     ${ent ? `<aside class="chlista">${hilos.map(h => `<button class="${h.j.id === chatJ ? "on" : ""}" onclick="chatJ=${h.j.id};render()">${avatar(h.j, "cav")}<span><b>${esc(nombre(h.j))}</b><small>${h.ms.length ? esc(h.ms.sort((a, b) => b.fecha.localeCompare(a.fecha))[0].texto.slice(0, 40)) : "Sin mensajes"}</small></span>${h.sinLeer ? `<em>${h.sinLeer}</em>` : ""}</button>`).join("")}</aside>` : ""}
     <section class="chhilo">
-      <div class="chcab">${j ? (ent ? `${avatar(j, "cav")}<b>${esc(nombre(j))}</b>` : `<img src="img/logo-rojo.png" class="cav" alt=""><b>Entrenador</b>`) : ""}</div>
+      <div class="chcab">${j ? (ent ? `${avatar(j, "cav")}<b>${esc(nombre(j))}</b>` : `<img src="img/escudo-5c.png" class="cav" alt=""><b>Entrenador</b>`) : ""}</div>
       <div class="chmsgs" id="chMsgs">${ms.map(m => `<div class="burbuja ${m.autor === yo ? "mia" : "suya"}"><p>${esc(m.texto)}</p><small>${new Date(m.fecha).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}${m.autor === yo ? (m.leido ? " · Leído" : " · Enviado") : ""}</small></div>`).join("") || `<p class="muted chvacio">Todavía no hay mensajes. ${ent ? "" : "Escribe al entrenador si te has hecho daño, no puedes ir o tienes cualquier duda."}</p>`}</div>
       ${j ? `<form class="chform" onsubmit="event.preventDefault();enviarChat()"><textarea id="chTxt" rows="2" maxlength="1000" placeholder="Escribe un mensaje…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();enviarChat()}"></textarea><button class="btn">Enviar</button></form>` : ""}
     </section>

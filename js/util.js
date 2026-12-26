@@ -15,7 +15,7 @@ const NUESTRO_ID = () => D.equipo.find(e => e.es_nuestro)?.id;
 // Escudo de un equipo: el real si se subió en Edición, si no uno con sus iniciales y un color fijo
 function escudo(eq, tam = 40){
   if (!eq) return "";
-  if (eq.es_nuestro) return `<img src="img/logo-rojo.png" width="${tam}" height="${tam}" alt="5 Coruña FS" class="esc">`;
+  if (eq.es_nuestro) return `<img src="img/escudo-5c.png" width="${tam}" height="${tam}" alt="5 Coruña FS" class="esc">`;
   if (eq.escudo && D.fotos?.[eq.escudo]) return `<img src="${D.fotos[eq.escudo]}" width="${tam}" height="${tam}" alt="${esc(eq.nombre)}" class="esc">`;
   let h = 0; for (const c of eq.nombre) h = (h * 31 + c.charCodeAt(0)) % 360;
   const c1 = `hsl(${h} 62% 38%)`, c2 = `hsl(${(h + 40) % 360} 70% 88%)`;

@@ -61,7 +61,7 @@ async function init(){
 function vLogin(){
   $("#app").innerHTML = `<div class="login">
     <form class="login-c" onsubmit="event.preventDefault();doLogin()">
-      <img src="img/logo-disco.png" alt="Escudo del 5 Coruña FS" class="login-logo">
+      <img src="img/escudo-5c.png" alt="Escudo del 5 Coruña FS" class="login-logo">
       <h2>5C Performance App</h2><p>Quinto Dato · 5 Coruña Fútbol Sala · Infantil A</p>
       <label>Usuario<input id="lgMail" autocapitalize="none" autocomplete="username" required placeholder="El que te dio el entrenador"></label>
       <label>Contraseña<input id="lgPass" type="password" autocomplete="current-password" required></label>
@@ -968,7 +968,7 @@ function vPresentacion(){
 
   <section class="pr-video card">
     ${hayVideo ? `<video controls preload="metadata" poster="img/pabellon.jpg" src="video/presentacion.mp4"></video>`
-      : `<div class="pr-novideo"><img src="img/logo-rojo.png" alt=""><div><h3>Vídeo de presentación</h3><p class="muted">${hayVideo === null ? "Comprobando…" : "Aquí irá el vídeo que explica la app. Todavía no está subido."}</p></div></div>`}
+      : `<div class="pr-novideo"><img src="img/escudo-5c.png" alt=""><div><h3>Vídeo de presentación</h3><p class="muted">${hayVideo === null ? "Comprobando…" : "Aquí irá el vídeo que explica la app. Todavía no está subido."}</p></div></div>`}
   </section>
 
   <section class="card"><h2>Cómo funciona</h2>
