@@ -53,7 +53,8 @@ function dfRpe(){
   const ini = periodoIni();
   const semanas = (() => { const s = new Set(); D.jugador.forEach(j => cargas(j.id).filter(c => c.fecha >= ini).forEach(c => s.add(lunes(c.fecha)))); return [...s].sort(); })();
   dfChart("dfC", { type: "bar", data: { labels: semanas.map(fCorta), datasets: [{ label: "Entrenos", data: semanas.map(l => D.jugador.reduce((a, j) => a + cargas(j.id).filter(c => lunes(c.fecha) === l && c.tipo === "e").reduce((s, c) => s + c.ua, 0), 0)), backgroundColor: COL.azul },
-    { label: "Partidos", data: semanas.map(l => D.jugador.reduce((a, j) => a + cargas(j.id).filter(c => lunes(c.fecha) === l && c.tipo === "p").reduce((s, c) => s + c.ua, 0), 0)), backgroundColor: COL.rojo }] },
+    { label: "Partidos", data: semanas.map(l => D.jugador.reduce((a, j) => a + cargas(j.id).filter(c => lunes(c.fecha) === l && c.tipo === "p").reduce((s, c) => s + c.ua, 0), 0)), backgroundColor: COL.rojo },
+    { label: "Otros partidos", data: semanas.map(l => D.jugador.reduce((a, j) => a + cargas(j.id).filter(c => lunes(c.fecha) === l && c.tipo === "o").reduce((s, c) => s + c.ua, 0), 0)), backgroundColor: "#D99A00" }] },
     options: { plugins: { legend: { position: "bottom" } }, scales: { x: { stacked: true }, y: { stacked: true, title: { display: true, text: "UA del equipo" } } } } });
   const porJ = D.jugador.map(j => { const rs = D.rpe.filter(r => r.jugador_id === j.id && (fechaDe(r) || "") >= ini); return { j, rpe: media(rs.map(r => r.esfuerzo_percibido)), c7: carga7(j.id), ratio: acwr(j.id) }; });
   return `<section class="card dk"><h2>Carga semanal del equipo</h2><canvas id="dfC" height="120"></canvas></section>

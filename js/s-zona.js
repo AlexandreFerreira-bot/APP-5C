@@ -15,7 +15,10 @@ const yoMismo = jid => esJugador() && D.yo?.jugador_id === jid;   // solo el pro
 function sesionesJ(jid){
   const p = D.juega.filter(g => g.jugador_id === jid).map(g => { const x = D.partido.find(q => q.id === g.partido_id); return x && { tipo: "p", id: x.id, fecha: x.fecha, hora: x.hora, txt: `Partido vs ${x.rival}`, rpe: g.esfuerzo_percibido, min: g.minutos, pre: g.cansancio != null }; });
   const e = D.entrena.filter(g => g.jugador_id === jid).map(g => { const x = D.entrenamiento.find(q => q.id === g.entrenamiento_id); return x && { tipo: "e", id: x.id, fecha: x.fecha, hora: x.hora, txt: "Entreno" + (x.objetivo ? " · " + x.objetivo : ""), rpe: g.esfuerzo_percibido, min: g.minutos, pre: g.cansancio != null }; });
-  return [...p, ...e].filter(Boolean).sort((a, b) => (b.fecha + (b.hora || "")).localeCompare(a.fecha + (a.hora || "")));
+  const T = { cadete: "Cadetes", seleccion_coruna: "Selección coruñesa", seleccion_gallega: "Selección gallega" };
+  const o = (D.otra_convocatoria || []).filter(x => x.jugador_id === jid).map(x => { const w = (D.wellness_otro || []).find(y => y.otra_convocatoria_id === x.id) || {};
+    return { tipo: "o", id: x.id, fecha: x.fecha, hora: null, txt: `Otro partido · ${T[x.tipo]}${x.evento ? " · " + x.evento : ""}`, rpe: w.esfuerzo_percibido ?? null, min: x.minutos, pre: w.cansancio != null, w }; });
+  return [...p, ...e, ...o].filter(Boolean).sort((a, b) => (b.fecha + (b.hora || "")).localeCompare(a.fecha + (a.hora || "")));
 }
 // Lo que le falta por rellenar: wellness de hoy, pre de la sesión de hoy y RPE de las sesiones de los últimos 14 días
 function pendientesJ(jid){
@@ -165,14 +168,14 @@ function zForm(j){
   const ss = sesionesJ(j.id), s = ss.find(x => x.tipo + x.id === ZJ.ses);
   if (!s) { ZJ.form = null; return zSesiones(j); }
   if (ZJ.form === "pre") {
-    const T = TABLA_DATO.wpre, w = D[s.tipo === "p" ? T.vp : T.ve].find(x => x.jugador_id === j.id && x[colSesion(s.tipo)] === s.id) || {};
+    const T = TABLA_DATO.wpre, w = s.tipo === "o" ? s.w : (D[s.tipo === "p" ? T.vp : T.ve].find(x => x.jugador_id === j.id && x[colSesion(s.tipo)] === s.id) || {});
     return `<h2 class="mtit">Wellness pre</h2><p class="msub">${esc(s.txt)} · ${fLarga(s.fecha)}</p>
       ${PCAMPOS.map(([k, t, a, b, lo, hi]) => `<div class="mcard"><h3>${t}</h3>${escala(k, a, b, w[k])}<div class="mext"><span>${a} · ${lo}</span><span>${b} · ${hi}</span></div></div>`).join("")}
       <button class="mbtn" onclick="guardarPreJ()">Guardar wellness pre</button> ${volver}`;
   }
   return `<h2 class="mtit">RPE de la sesión</h2><p class="msub">${esc(s.txt)} · ${fLarga(s.fecha)}. ¿Cuánto te costó? 1 muy suave · 10 máximo.</p>
     <div class="mcard"><h3>Esfuerzo percibido</h3>${escala("rpe", 1, 10, s.rpe)}</div>
-    <div class="mcard"><small>Minutos ${s.tipo === "p" ? "jugados" : "de entreno"} (los pone el entrenador)</small><b>${s.min ?? "Pendiente"}</b>${s.min != null && s.rpe != null ? `<small>Carga: ${s.rpe * s.min} UA</small>` : ""}</div>
+    <div class="mcard"><h3>Minutos ${s.tipo === "e" ? "de entreno" : "jugados"}</h3><p style="margin:4px 0;font:800 26px var(--cond)">${s.min ?? "Pendiente"}</p><p class="muted" style="margin:0">Los pone el entrenador.${s.min != null && s.rpe != null ? ` Carga: ${s.rpe * s.min} UA` : ""}</p></div>
     <button class="mbtn" onclick="guardarRpeJ()">Guardar RPE</button> ${volver}`;
 }
 async function guardarWellnessJ(f){
@@ -191,7 +194,7 @@ async function guardarDatoJ(clave, tipo, sid, jid, d){
 }
 async function guardarPreJ(){
   const d = {}; for (const [k, t] of PCAMPOS) { d[k] = elegido(k); if (d[k] == null) return toast("Falta: " + t); }
-  const r = await guardarDatoJ("wpre", ZJ.ses[0], +ZJ.ses.slice(1), ZJ.jid, d);
+  const r = ZJ.ses[0] === "o" ? await guardarOtroJ(d) : await guardarDatoJ("wpre", ZJ.ses[0], +ZJ.ses.slice(1), ZJ.jid, d);
   if (r.error) return toast("No se pudo guardar: " + r.error.message);
   ZJ.form = null; toast("Wellness pre guardado"); await cargar(); render();
 }
@@ -199,16 +202,21 @@ async function guardarRpeJ(){
   const rpe = elegido("rpe");
   if (rpe == null) return toast("Elige tu RPE");
   const tipo = ZJ.ses[0], sid = +ZJ.ses.slice(1);
-  let r = await guardarDatoJ("rpe", tipo, sid, ZJ.jid, { esfuerzo_percibido: rpe });
+  let r = tipo === "o" ? await guardarOtroJ({ esfuerzo_percibido: rpe }) : await guardarDatoJ("rpe", tipo, sid, ZJ.jid, { esfuerzo_percibido: rpe });
   if (r.error) return toast("No se pudo guardar: " + r.error.message);
   ZJ.form = null; toast("RPE guardado"); await cargar(); render();
 }
 
-// Partidos con cadetes y selecciones (los mete el entrenador en Edición)
+// Wellness pre / RPE de un otro partido: una fila por convocatoria
+async function guardarOtroJ(d){
+  const oid = +ZJ.ses.slice(1), ya = (D.wellness_otro || []).find(x => x.otra_convocatoria_id === oid);
+  return ya ? sb.from("wellness_otro").update(d).eq("id", ya.id) : sb.from("wellness_otro").insert({ otra_convocatoria_id: oid, jugador_id: ZJ.jid, ...d });
+}
+// Otros partidos: con cadetes y selecciones (los mete el entrenador en Edición)
 function otrasCard(j){
   const o = (D.otra_convocatoria || []).filter(x => x.jugador_id === j.id);
   if (!o.length) return "";
   const T = { cadete: "Cadetes", seleccion_coruna: "Selección coruñesa", seleccion_gallega: "Selección gallega" };
-  return `<div class="mcard"><h3>Cadetes y selecciones</h3><div class="scroll"><table class="mtab"><tr><th>Fecha</th><th>Con quién</th><th>Rival / evento</th><th>Estado</th><th>Min</th><th>Goles</th></tr>
-    ${o.map(x => `<tr><td>${fCorta(x.fecha)}</td><td>${T[x.tipo]}</td><td>${esc(x.evento || "–")}</td><td>${x.estado === "convocado" ? `<span class="pill y">Va a ir</span>` : `<span class="pill g">Jugó</span>`}</td><td>${x.minutos ?? "–"}</td><td>${x.goles ?? "–"}</td></tr>`).join("")}</table></div></div>`;
+  return `<div class="mcard"><h3>Otros partidos (cadetes y selecciones)</h3><div class="scroll"><table class="mtab"><tr><th>Fecha</th><th>Con quién</th><th>Rival / evento</th><th>Estado</th><th>Min</th><th>Goles</th><th>RPE</th></tr>
+    ${o.map(x => `<tr><td>${fCorta(x.fecha)}</td><td>${T[x.tipo]}</td><td>${esc(x.evento || "–")}</td><td>${x.estado === "convocado" ? `<span class="pill y">Va a ir</span>` : `<span class="pill g">Jugó</span>`}</td><td>${x.minutos ?? "–"}</td><td>${x.goles ?? "–"}</td><td>${(D.wellness_otro || []).find(y => y.otra_convocatoria_id === x.id)?.esfuerzo_percibido ?? "–"}</td></tr>`).join("")}</table></div></div>`;
 }

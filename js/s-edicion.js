@@ -3,7 +3,7 @@
    datos personales, partidos y entrenos, liga y escudos, datos de jugadores
    ===================================================================== */
 let edTab = "fotos", corrTab = "stats";
-const ED_TABS = [["fotos", "Fotos y escudos"], ["jugadores", "Plantilla y accesos"], ["personales", "Datos personales"], ["otras", "Cadetes y selecciones"], ["sesiones", "Partidos y entrenos"], ["liga", "Liga y escudos"], ["corregir", "Corregir datos"]];
+const ED_TABS = [["fotos", "Fotos y escudos"], ["jugadores", "Plantilla y accesos"], ["personales", "Datos personales"], ["otras", "Otros partidos"], ["sesiones", "Partidos y entrenos"], ["liga", "Liga y escudos"], ["corregir", "Corregir datos"]];
 function vEdicion(){
   if (!esEntrenador()) { $("#app").innerHTML = `<div class="card"><p class="muted">Este apartado es solo del entrenador.</p></div>`; return; }
   const cab = cabApartado("Edición", "Para arreglar cualquier fallo y gestionar la app.") + subtabs(ED_TABS, edTab, "edIr");
@@ -64,14 +64,14 @@ async function borrarFotoGaleria(p){
   toast("Foto quitada"); await cargar(); render();
 }
 
-/* ---------- Cadetes y selecciones: partidos fuera del Infantil A ---------- */
+/* ---------- Otros partidos: con cadetes o selecciones, fuera del Infantil A ---------- */
 const TIPO_OTRA = { cadete: "Cadetes", seleccion_coruna: "Selección coruñesa", seleccion_gallega: "Selección gallega" };
 let otraEdit = null;
 function edOtras(){
   const o = D.otra_convocatoria.find(x => x.id === otraEdit) || {};
   const lista = D.otra_convocatoria.slice().sort((a, b) => b.fecha.localeCompare(a.fecha));
   return `<section class="card"><h2>${o.id ? "Editar" : "Añadir"} partido o convocatoria</h2>
-    <p class="muted">Partidos con cadetes, con la selección coruñesa o con la gallega. Si aún no ha ido, marca "Va a ir".</p>
+    <p class="muted">Partidos con cadetes, con la selección coruñesa o con la gallega. Si aún no ha ido, marca "Va a ir". El jugador rellena su wellness pre y su RPE desde su zona.</p>
     <div class="grid3">
       <label>Jugador<select id="ocJ">${D.jugador.map(j => `<option value="${j.id}" ${o.jugador_id === j.id ? "selected" : ""}>${esc(nombre(j))}</option>`).join("")}</select></label>
       <label>Con quién<select id="ocT">${Object.entries(TIPO_OTRA).map(([k, t]) => `<option value="${k}" ${o.tipo === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>
@@ -84,10 +84,11 @@ function edOtras(){
     </div>
     <p><button class="btn" onclick="guardarOtra()">${o.id ? "Guardar cambios" : "Añadir"}</button> ${o.id ? `<button class="btn ghost" onclick="otraEdit=null;render()">Cancelar</button>` : ""}</p></section>
     <section class="card"><h2>Registradas (${lista.length})</h2><div class="scroll"><table>
-      <thead><tr><th>Fecha</th><th>Jugador</th><th>Con quién</th><th>Rival / evento</th><th>Estado</th><th class="n">Min</th><th class="n">Goles</th><th></th></tr></thead>
+      <thead><tr><th>Fecha</th><th>Jugador</th><th>Con quién</th><th>Rival / evento</th><th>Estado</th><th class="n">Min</th><th class="n">Goles</th><th>Pre</th><th>RPE</th><th></th></tr></thead>
       <tbody>${lista.map(x => `<tr><td>${fCorta(x.fecha)}</td><td>${esc(D.jugador.find(j => j.id === x.jugador_id) ? nombre(D.jugador.find(j => j.id === x.jugador_id)) : "–")}</td><td>${TIPO_OTRA[x.tipo]}</td><td>${esc(x.evento || "–")}</td>
         <td>${x.estado === "convocado" ? `<span class="pill y">Va a ir</span>` : `<span class="pill g">Jugó</span>`}</td><td class="n">${x.minutos ?? "–"}</td><td class="n">${x.goles ?? "–"}</td>
-        <td><button class="btn small ghost" onclick="otraEdit=${x.id};render()">Editar</button> <button class="btn small ghost" onclick="borrarOtra(${x.id})">Borrar</button></td></tr>`).join("") || `<tr><td colspan="8" class="muted">Todavía no hay ninguna.</td></tr>`}</tbody></table></div></section>`;
+        ${(w => `<td><span class="pill ${w?.cansancio != null ? "g" : "x"}">${w?.cansancio != null ? "✓" : "–"}</span></td><td><span class="pill ${w?.esfuerzo_percibido != null ? "g" : "x"}">${w?.esfuerzo_percibido ?? "–"}</span></td>`)((D.wellness_otro || []).find(y => y.otra_convocatoria_id === x.id))}
+        <td><button class="btn small ghost" onclick="otraEdit=${x.id};render()">Editar</button> <button class="btn small ghost" onclick="borrarOtra(${x.id})">Borrar</button></td></tr>`).join("") || `<tr><td colspan="10" class="muted">Todavía no hay ninguna.</td></tr>`}</tbody></table></div></section>`;
 }
 async function guardarOtra(){
   const num = id => $(id).value === "" ? null : +$(id).value;

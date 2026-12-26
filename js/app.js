@@ -81,6 +81,7 @@ async function cargar(){
   D.plan_partido = (await sb.from("plan_partido").select("*")).data || [];
   D.datos_personales = (await sb.from("datos_personales").select("*")).data || [];
   D.otra_convocatoria = (await sb.from("otra_convocatoria").select("*")).data || [];
+  D.wellness_otro = (await sb.from("wellness_otro").select("*")).data || [];
   // Cuenta con la que se ha entrado (entrenador o jugador) y, para el entrenador, los accesos de todos
   D.yo = user ? (await sb.from("perfil").select("*").eq("user_id", user.id).maybeSingle()).data : null;
   D.perfiles = user ? ((await sb.from("perfil").select("*")).data || []) : [];
@@ -180,7 +181,10 @@ function cargas(jid){
   return D.rpe.filter(r => r.jugador_id === jid).map(r => {
     const d = D.datos_fisicos.find(x => x.jugador_id===jid && x.partido_id===r.partido_id && x.entrenamiento_id===r.entrenamiento_id);
     return d ? { fecha: fechaDe(r), ua: r.esfuerzo_percibido * d.minutos, tipo: r.partido_id ? "p" : "e" } : null;
-  }).filter(Boolean).sort((a,b) => a.fecha.localeCompare(b.fecha));
+  }).concat((D.otra_convocatoria || []).filter(o => o.jugador_id === jid && o.minutos != null).map(o => {   // otros partidos (cadetes, selecciones)
+    const w = (D.wellness_otro || []).find(x => x.otra_convocatoria_id === o.id);
+    return w?.esfuerzo_percibido != null ? { fecha: o.fecha, ua: w.esfuerzo_percibido * o.minutos, tipo: "o" } : null;
+  })).filter(Boolean).sort((a,b) => a.fecha.localeCompare(b.fecha));
 }
 const pill = v => v == null ? `<span class="pill x">–</span>`
   : `<span class="pill ${v>=70?"g":v>=50?"y":"r"}">${v}%</span>`;
