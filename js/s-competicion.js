@@ -24,11 +24,11 @@ function cClasificacion(J){
   return `<section class="card arena">
     <div class="podio">${cl.slice(0, 3).map((r, i) => `<div class="pod p${i + 1} ${r.e.es_nuestro ? "nos" : ""}">${escudo(r.e, i ? 48 : 64)}<b>${esc(r.e.nombre)}</b><span>${r.pts} pts</span><em>${i + 1}º</em></div>`).join("")}</div>
     <div class="scroll"><table class="clas">
-      <thead><tr><th>#</th><th>Equipo</th><th class="n">PJ</th><th class="n">G</th><th class="n">E</th><th class="n">P</th><th class="n">GF</th><th class="n">GC</th><th class="n">DG</th><th class="n">Pts</th><th>Últimos</th></tr></thead>
+      <thead><tr><th>#</th><th>Equipo</th><th class="n">PJ</th><th class="n">Pts</th><th class="n">G</th><th class="n">E</th><th class="n">P</th><th class="n">GF</th><th class="n">GC</th><th class="n">DG</th><th>Últimos</th></tr></thead>
       <tbody>${cl.map((r, i) => `<tr class="${r.e.es_nuestro ? "nos" : ""} ${i < ZONA_F4 ? "z1" : ""} ${i >= cl.length - ZONA_DESC ? "zd" : ""}">
         <td class="pos" title="${i < ZONA_F4 ? "Clasifica a la F4 del Campeonato Gallego" : i >= cl.length - ZONA_DESC ? "Descenso" : ""}">${i + 1}</td><td><span class="eqc">${escudo(r.e, 26)}<b>${esc(r.e.nombre)}</b></span></td>
-        <td class="n">${r.pj}</td><td class="n">${r.pg}</td><td class="n">${r.pe}</td><td class="n">${r.pp}</td><td class="n">${r.gf}</td><td class="n">${r.gc}</td><td class="n">${r.gf - r.gc > 0 ? "+" : ""}${r.gf - r.gc}</td>
-        <td class="n pts">${r.pts}</td><td><span class="forma5">${formaEquipo(r.e.id).map(f => `<i class="${f}" title="${f === "v" ? "Victoria" : f === "d" ? "Derrota" : "Empate"}">${f === "v" ? "G" : f === "d" ? "P" : "E"}</i>`).join("")}</span></td></tr>`).join("")}</tbody></table></div>
+        <td class="n">${r.pj}</td><td class="n pts">${r.pts}</td><td class="n">${r.pg}</td><td class="n">${r.pe}</td><td class="n">${r.pp}</td><td class="n">${r.gf}</td><td class="n">${r.gc}</td><td class="n">${r.gf - r.gc > 0 ? "+" : ""}${r.gf - r.gc}</td>
+        <td><span class="forma5">${formaEquipo(r.e.id).map(f => `<i class="${f}" title="${f === "v" ? "Victoria" : f === "d" ? "Derrota" : "Empate"}">${f === "v" ? "G" : f === "d" ? "P" : "E"}</i>`).join("")}</span></td></tr>`).join("")}</tbody></table></div>
     <div class="zleyenda"><span class="lf4"><i></i>1º y 2º: clasifican a la F4 del Campeonato Gallego</span><span class="ldes"><i></i>3 últimos: descienden</span></div>
     <div class="pts-bar">${cl.map(r => `<div class="${r.e.es_nuestro ? "nos" : ""}" title="${esc(r.e.nombre)}: ${r.pts} pts"><i style="height:${lider?.pts ? r.pts / lider.pts * 100 : 0}%"></i><span>${esc(siglas(r.e.nombre))}</span></div>`).join("")}</div>
   </section>`;
