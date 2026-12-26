@@ -113,7 +113,7 @@ async function cargar(){
 /* ---------- Usuario ---------- */
 function pintarUsuario(){
   $("#userBox").innerHTML = user
-    ? `<span>${esc(D.yo?.usuario && D.yo.rol === "jugador" ? D.yo.usuario : user.email)}</span><button class="btn small ghost" onclick="sb.auth.signOut()">Salir</button>`
+    ? `<span>${esc(D.yo?.usuario && user.email.endsWith("@" + DOMINIO_JUG) ? D.yo.usuario : user.email)}</span><button class="btn small ghost" onclick="sb.auth.signOut()">Salir</button>`
     : "";
 }
 async function doLogin(){

@@ -397,3 +397,5 @@
   .otform{margin:14px 0;display:flex;flex-direction:column;gap:12px} .otform h3{margin:4px 0 0}
   .ottab td,.ottab th{padding:4px 6px} .ottab input[type=number]{width:70px}
   .otclas{margin-top:12px} .otclas h3{margin:0}
+  .ctacc{border-top:1px solid #EEE;padding-top:10px;display:flex;flex-direction:column;gap:7px;font-size:14px}
+  .ctaccf{display:grid;grid-template-columns:1fr 1fr;gap:8px} .ctaccf input{min-width:0}

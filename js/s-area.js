@@ -39,6 +39,7 @@ function arCuerpo(){
           <div><small>${esc(c.cargo)}</small><h3>${esc(c.nombre)} ${esc(c.apellidos || "")}</h3>
           ${c.telefono || c.email ? `<p class="muted">${[c.telefono, c.email].filter(Boolean).map(esc).join(" · ")}</p>` : ""}</div></div>
         ${CT_CAMPOS.filter(([k]) => c[k]).map(([k, t]) => `<p class="ctdato"><b>${t}</b>${esc(c[k])}</p>`).join("")}
+        ${ctAcceso(c)}
         <div class="row"><button class="btn small ghost" onclick="ctEdit=D.cuerpo_tecnico.find(x=>x.id===${c.id});render()">Editar</button>
           <label class="btn small ghost">Cambiar foto<input type="file" accept="image/*" hidden onchange="subirFotoCT(${c.id}, this.files[0])"></label>
           <button class="btn small ghost" onclick="borrarCT(${c.id})">Borrar</button></div></article>`; }).join("") ||
@@ -65,9 +66,39 @@ async function guardarCT(){
   if (r.error) return toast("No se pudo guardar: " + r.error.message);
   ctEdit = null; toast("Guardado"); await cargar(); render();
 }
-async function borrarCT(id){
-  if (!confirm("¿Borrar a esta persona del cuerpo técnico?")) return;
+// Acceso a la app del miembro del cuerpo técnico: entra como entrenador (mismos permisos)
+function ctAcceso(c){
+  const p = (D.perfiles || []).find(x => x.cuerpo_tecnico_id === c.id), yo = D.yo?.cuerpo_tecnico_id === c.id;
+  const sug = (c.nombre || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "") + "." + ((c.apellidos || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, "").split(" ")[0] || "5c");
+  if (p && p.usuario === "entrenador") return `<div class="ctacc"><div><b>Acceso a la app</b> <span class="pill g">Tiene acceso</span></div><small class="muted">Entra con su correo (cuenta principal del entrenador).</small></div>`;
+  return `<div class="ctacc"><div><b>Acceso a la app</b> ${p ? `<span class="pill g">Tiene acceso</span>` : `<span class="pill x">Sin acceso</span>`}${yo ? ` <span class="pill y">Eres tú</span>` : ""}</div>
+    <div class="ctaccf"><input id="ctU${c.id}" maxlength="30" autocomplete="off" placeholder="Usuario" value="${esc(p?.usuario || sug)}" aria-label="Usuario">
+      <input id="ctP${c.id}" maxlength="64" autocomplete="new-password" placeholder="${p ? "Nueva contraseña (vacío = la misma)" : "Contraseña (vacío = una al azar)"}" aria-label="Contraseña"></div>
+    <div class="row"><button class="btn small" onclick="darAccesoCT(${c.id})">${p ? "Guardar acceso" : "Crear acceso"}</button>${p && !yo ? `<button class="btn small ghost" onclick="quitarAccesoCT(${c.id})">Quitar acceso</button>` : ""}</div>
+    <small class="muted">Entra con este usuario y tiene los mismos permisos que el entrenador.</small></div>`;
+}
+async function darAccesoCT(id){
+  const usuario = $("#ctU" + id).value.trim().toLowerCase(), escrita = $("#ctP" + id).value.trim();
+  const p = (D.perfiles || []).find(x => x.cuerpo_tecnico_id === id);
+  if (escrita && escrita.length < 8) return toast("La contraseña tiene que tener al menos 8 caracteres");
+  const password = escrita || (p ? null : clavePro());
+  const { data, error } = await sb.functions.invoke("gestionar-acceso", { body: { cuerpo_tecnico_id: id, usuario, password } });
+  const msg = data?.error || (error && (await error.context?.json?.().catch(() => null))?.error) || error?.message;
+  if (msg || !data?.ok) return toast("No se pudo: " + (msg || "error"));
   const c = D.cuerpo_tecnico.find(x => x.id === id);
+  $("#credDlg .cnom").textContent = `${c.nombre} ${c.apellidos || ""}`; $("#credDlg .cusr").textContent = data.usuario; $("#credDlg .cpas").textContent = password || "(la de antes, sin cambios)";
+  credDlg.showModal(); await cargar(); render();
+}
+async function quitarAccesoCT(id){
+  if (!confirm("¿Quitar el acceso a esta persona? No podrá entrar hasta que le crees uno nuevo.")) return;
+  const { data, error } = await sb.functions.invoke("gestionar-acceso", { body: { accion: "quitar", cuerpo_tecnico_id: id } });
+  if (error || !data?.ok) return toast("No se pudo quitar el acceso");
+  toast("Acceso quitado"); await cargar(); render();
+}
+async function borrarCT(id){
+  if (!confirm("¿Borrar a esta persona del cuerpo técnico? Si tiene acceso a la app, también se le quita.")) return;
+  const c = D.cuerpo_tecnico.find(x => x.id === id);
+  if ((D.perfiles || []).some(x => x.cuerpo_tecnico_id === id)) { const q = await sb.functions.invoke("gestionar-acceso", { body: { accion: "quitar", cuerpo_tecnico_id: id } }); if (q.error || !q.data?.ok) return toast("No se pudo quitar su acceso"); }
   const r = await sb.from("cuerpo_tecnico").delete().eq("id", id);
   if (r.error) return toast("No se pudo borrar: " + r.error.message);
   if (c?.foto) await sb.storage.from("fotos").remove([c.foto]);
