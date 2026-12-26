@@ -37,14 +37,15 @@ Deno.serve(async (req) => {
   const usuario = String(b.usuario || "").trim().toLowerCase();
   const password = String(b.password || "");
   if (!/^[a-z0-9._-]{3,30}$/.test(usuario)) return json({ error: "Usuario: de 3 a 30 letras sin tildes, números, punto o guion" }, 400);
-  if (password.length < 8) return json({ error: "La contraseña tiene que tener al menos 8 caracteres" }, 400);
+  // Al crear, la contraseña es obligatoria; al cambiar, si viene vacía se deja la que tenía
+  if ((!actual || password) && password.length < 8) return json({ error: "La contraseña tiene que tener al menos 8 caracteres" }, 400);
   const email = `${usuario}@${DOMINIO}`;
 
   const { data: ocupado } = await admin.from("perfil").select("jugador_id").eq("usuario", usuario).maybeSingle();
   if (ocupado && ocupado.jugador_id !== jid) return json({ error: "Ese usuario ya lo tiene otro jugador" }, 409);
 
   if (actual) {
-    const r = await admin.auth.admin.updateUserById(actual.user_id, { email, password, email_confirm: true });
+    const r = await admin.auth.admin.updateUserById(actual.user_id, password ? { email, password, email_confirm: true } : { email, email_confirm: true });
     if (r.error) return json({ error: r.error.message }, 400);
     await admin.from("perfil").update({ usuario }).eq("user_id", actual.user_id);
   } else {

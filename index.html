@@ -186,6 +186,18 @@
   .pr-gal{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))} .pr-gal figure{margin:0}
   .pr-gal img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;display:block} .pr-gal figcaption{font-size:13px;color:var(--gris);margin-top:4px}
   @media(max-width:800px){.pr-dos{grid-template-columns:1fr}.pr-hero{padding:26px 20px}.pr-hero h2{font-size:42px}.pr-logo{width:90px;height:90px}}
+  /* Mi zona / Zona jugador como página normal */
+  .zona{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:start;max-width:980px;margin:0 auto}
+  .zona.conlado{grid-template-columns:minmax(0,1fr) 360px;max-width:none}
+  .zona .zver{position:sticky;top:70px} .zona .zver label{display:block;margin-bottom:12px}
+  .zsub{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+  .zsub button{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--linea);border-radius:999px;padding:8px 14px;min-height:42px;font:600 16px var(--cond);color:var(--tinta);cursor:pointer}
+  .zsub button.on{background:#18191D;color:#fff;border-color:#18191D} .zsub button.on svg{stroke:#ff4d62}
+  .zcuerpo .mtiles{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+  .zcuerpo .mstats{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+  .zcuerpo .mequipo{max-height:340px}
+  .zcuerpo .mbtn{max-width:360px}
+  @media(max-width:900px){.zona.conlado{grid-template-columns:1fr}.zona .zver{position:static;order:-1}.zona .zres{display:none}}
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -207,7 +219,7 @@
 <div class="toast" id="toast"></div>
 
 <dialog id="credDlg">
-  <h3 style="margin-top:0">Acceso creado</h3>
+  <h3 style="margin-top:0">Acceso guardado</h3>
   <p>Dale estos datos a <b class="cnom"></b> en persona. Al entrar podrá cambiar la contraseña en <b>Perfil</b>.</p>
   <p style="font-size:18px;line-height:1.8">Usuario: <b class="cusr" style="font-family:monospace"></b><br>Contraseña: <b class="cpas" style="font-family:monospace;color:var(--rojo)"></b></p>
   <p class="muted">Apúntalos ahora: la contraseña no se vuelve a mostrar.</p>
@@ -340,12 +352,12 @@ document.addEventListener("click", ev => {
   if (/guardar|borrar|nuevo|añadir|quitar/i.test(b.getAttribute("onclick") || "")) {
     ev.preventDefault(); ev.stopImmediatePropagation(); toast(user ? "Solo el entrenador puede cambiar esto" : "Para guardar cambios, pulsa Entrar"); }
 }, true);
-const candado = () => puedeEditar() ? "" : `<p class="muted">🔒 ${user ? "Solo el entrenador puede guardar cambios aquí." : "Inicia sesión (botón <b>Entrar</b>) para guardar cambios."}</p>`;
+const candado = () => puedeEditar() ? "" : `<div class="banner">🔒 Aquí solo puedes mirar: los cambios los guarda el entrenador. ${esJugador() ? `Tu wellness, tu RPE y tus mensajes los rellenas en <a href="#zona" onclick="irA('zona');return false">Mi zona</a>.` : ""}</div>`;
 
 /* ---------- Pestañas ---------- */
 // Cada perfil ve solo sus apartados
 const TABS_ENT = [["presentacion","Presentación"],["planificar","Planificar"],["zona","Zona jugador"],["mensajes","Mensajes"],["liga","Liga y clasificación"],["sesiones","Partidos y entrenos"],["diario","Wellness diario"],["wpre","Wellness pre"],["rpe","RPE"],["fisicos","Datos físicos"],["stats","Goles y tarjetas"],["jugadores","Jugadores"]];
-const TABS_JUG = [["presentacion","Presentación"],["zona","Mi app"]];
+const TABS_JUG = [["presentacion","Presentación"],["zona","Mi zona"],["planificar","Planificar"],["mensajes","Mensajes"],["liga","Liga y clasificación"],["sesiones","Partidos y entrenos"],["diario","Wellness diario"],["wpre","Wellness pre"],["rpe","RPE"],["fisicos","Datos físicos"],["stats","Goles y tarjetas"],["jugadores","Jugadores"]];
 const TABS_ALL = TABS_ENT;
 const tabsPerfil = () => !user ? [] : esEntrenador() ? TABS_ENT : esJugador() ? TABS_JUG : [["presentacion","Presentación"]];
 function pintarTabs(){
@@ -364,7 +376,6 @@ function render(){
   if (esJugador()) ZJ.jid = D.yo.jugador_id;
   document.body.classList.toggle("modojugador", esJugador());
   pintarTabs();
-  document.body.classList.toggle("enzona", tab === "zona");
   ({planificar:vPlanificar, liga:vLiga, sesiones:vSesiones, wpre:()=>vSeccion('wpre'), rpe:()=>vSeccion('rpe'), fisicos:()=>vSeccion('fisicos'), stats:()=>vSeccion('stats'), diario:vDiario, jugadores:vJugadores, zona:vZona, mensajes:vMensajes, presentacion:vPresentacion})[tab]();
 }
 
@@ -1071,23 +1082,20 @@ function vZona(){
   if (!D.jugador.some(j => j.id === ZJ.jid)) ZJ.jid = D.jugador[0].id;
   const j = D.jugador.find(x => x.id === ZJ.jid);
   const cuerpo = ZJ.form ? zForm(j) : ({ inicio: zInicio, temporada: zTemporada, progreso: zProgreso, mensajes: zMensajes, perfil: zPerfil })[ZJ.tab](j);
-  $("#app").innerHTML = `<div class="zona">
-    <div class="zver"><label>Ver la app como<select onchange="ZJ.jid=+this.value;ZJ.form=null;render()">
-      ${D.jugador.map(x => `<option value="${x.id}" ${x.id === ZJ.jid ? "selected" : ""}>${x.dorsal ?? ""} · ${esc(nombre(x))}</option>`).join("")}</select></label>
-      <p class="muted">Así lo vería cada jugador en su móvil. De momento solo la usa el entrenador.</p>
-      <div class="card zres"><h2>¿Quién ha participado?</h2><div class="scroll"><table>
+  const resumen = esEntrenador() ? `<div class="card zres"><h2>¿Quién ha participado?</h2><div class="scroll"><table>
         <tr><th>Jugador</th><th class="n">Wellness hoy</th><th class="n">Último RPE</th><th class="n">Mensajes</th></tr>
         ${D.jugador.map(x => { const ses = sesionesJ(x.id), ur = ses.find(t => t.rpe != null), nl = (D.mensaje || []).filter(m => m.jugador_id === x.id && !m.leido).length;
           return `<tr class="${x.id === ZJ.jid ? "sel" : ""}" onclick="ZJ.jid=${x.id};ZJ.form=null;render()"><td><span class="dor">${x.dorsal ?? ""}</span>${esc(nombre(x))}</td>
           <td class="n">${D.wellness_diario.some(w => w.jugador_id === x.id && w.fecha === hoyL()) ? `<span class="pill g">Hecho</span>` : `<span class="pill x">–</span>`}</td>
           <td class="n">${ur ? fCorta(ur.fecha) + " · " + ur.rpe : "–"}</td><td class="n">${nl ? `<span class="pill r">${nl}</span>` : "0"}</td></tr>`; }).join("")}
-      </table></div><p class="muted">Pulsa un jugador para ver su app.</p></div></div>
-    <div class="movil">
-      <div class="mtop"><img src="img/logo-rojo.png" width="36" height="36" alt="">
-        <div><b>QUINTO DATO</b><small>5 CORUÑA FUTBOL SALA</small></div><span class="mtemp">26/27</span>${esJugador() ? `<button class="mchip" onclick="irA('presentacion')">Info</button><button class="mchip" onclick="sb.auth.signOut()">Salir</button>` : `<span class="mcat">Infantil A</span>`}</div>
-      <div class="mcuerpo">${cuerpo}<p class="mpie">QUINTO DATO · Acceso privado</p></div>
-      <nav class="mnav">${ZTABS.map(([k, t, d]) => `<button class="${!ZJ.form && ZJ.tab === k ? "on" : ""}" onclick="ZJ.tab='${k}';ZJ.form=null;render();document.querySelector('.mcuerpo').scrollTop=0">${icono(d)}<span>${t}</span></button>`).join("")}</nav>
-    </div></div>`;
+      </table></div><p class="muted">Pulsa un jugador para ver su zona.</p></div>` : "";
+  $("#app").innerHTML = `<div class="zona ${esEntrenador() ? "conlado" : ""}">
+    <div class="zpag">
+      <div class="zsub">${ZTABS.map(([k, t, d]) => `<button class="${!ZJ.form && ZJ.tab === k ? "on" : ""}" onclick="ZJ.tab='${k}';ZJ.form=null;render()">${icono(d)}<span>${t}</span></button>`).join("")}</div>
+      <div class="zcuerpo">${cuerpo}</div></div>
+    ${esEntrenador() ? `<aside class="zver"><label>Ver la zona de<select onchange="ZJ.jid=+this.value;ZJ.form=null;render()">
+      ${D.jugador.map(x => `<option value="${x.id}" ${x.id === ZJ.jid ? "selected" : ""}>${x.dorsal ?? ""} · ${esc(nombre(x))}</option>`).join("")}</select></label>${resumen}</aside>` : ""}
+  </div>`;
 }
 
 function zInicio(j){
@@ -1165,8 +1173,8 @@ function zPerfil(j){
     <div class="mcard"><h3>Datos deportivos</h3><div class="mper">${avatar(j)}
       <div><b>${esc(nombre(j))}</b><small>Infantil A · Dorsal ${esc(j.dorsal ?? "—")} · ${esc(j.posicion || "Sin posición")}${j.edad ? " · " + j.edad + " años" : ""}</small></div></div></div>
     <div class="mcard"><h3>Instalar en el móvil</h3><p class="muted">En Android, abre la app en Chrome y pulsa «Instalar aplicación» o «Añadir a pantalla de inicio». En iPhone, ábrela en Safari, pulsa Compartir y «Añadir a pantalla de inicio».</p></div>
-    <div class="mcard"><h3>Estado de la aplicación</h3><p class="maviso">Acceso restringido. Los datos son del 5 Coruña FS y solo los ve el cuerpo técnico. No introduzcas diagnósticos ni documentación médica.</p>
-      ${esJugador() ? "" : `<button class="mbtn sec" onclick="irA('planificar')">Volver a la vista del entrenador</button>`}</div>
+    <div class="mcard"><h3>Estado de la aplicación</h3><p class="maviso">Los datos son del 5 Coruña FS y solo los ven quienes tienen cuenta. No introduzcas diagnósticos ni documentación médica.</p>
+</div>
     ${esJugador() ? `<div class="mcard"><h3>Cambiar contraseña</h3><p class="muted">Tu usuario es <b>${esc(D.yo.usuario)}</b>. Cambia la contraseña que te dio el entrenador por una tuya.</p>
       <label class="mlab" for="zc1">Nueva contraseña</label><input id="zc1" type="password" autocomplete="new-password" minlength="8">
       <label class="mlab" for="zc2" style="margin-top:8px">Repítela</label><input id="zc2" type="password" autocomplete="new-password" minlength="8">
@@ -1232,6 +1240,7 @@ async function enviarMensaje(){
 
 /* ---------- Bandeja de mensajes del entrenador ---------- */
 function vMensajes(){
+  if (esJugador()) { const j = D.jugador.find(x => x.id === D.yo.jugador_id); $("#app").innerHTML = `<div class="zona"><div class="zpag"><div class="zcuerpo">${zMensajes(j)}</div></div></div>`; return; }
   if (!user) { $("#app").innerHTML = `<div class="card"><p class="muted">🔒 Los mensajes de los jugadores solo se ven con sesión iniciada. Pulsa <b>Entrar</b>.</p></div>`; return; }
   const ms = [...(D.mensaje || [])].sort((a, b) => b.fecha.localeCompare(a.fecha));
   $("#app").innerHTML = `<div class="card"><h2>Mensajes de los jugadores <span class="muted">${ms.filter(m => !m.leido).length} sin leer</span></h2>
@@ -1282,15 +1291,16 @@ const usuarioSug = j => (j.nombre.split(" ")[0] + (j.dorsal ?? j.id)).toLowerCas
 function cardAccesos(){
   if (!esEntrenador()) return "";
   return `<div class="card"><h2>Accesos y fotos de los jugadores</h2>
-    <p class="muted">Crea a cada jugador su usuario y una contraseña provisional. Dásela en persona: al entrar, la puede cambiar en <b>Perfil</b>. Las fotos solo se ven con sesión iniciada.</p>
+    <p class="muted">Elige el usuario y la contraseña de cada jugador (si dejas la contraseña vacía, la app inventa una). Dáselos en persona: al entrar, la puede cambiar en <b>Mi zona → Perfil</b>. Las fotos solo se ven con sesión iniciada.</p>
     <div class="scroll"><table class="accesos">
-      <tr><th>Foto</th><th>Jugador</th><th>Usuario</th><th>Estado</th><th></th></tr>
+      <tr><th>Foto</th><th>Jugador</th><th>Usuario</th><th>Contraseña</th><th>Estado</th><th></th></tr>
       ${D.jugador.map(j => { const p = D.perfiles.find(x => x.jugador_id === j.id); return `<tr>
         <td><label class="subefoto" title="Cambiar foto">${avatar(j, "avj")}<input type="file" accept="image/*" hidden onchange="subirFoto(${j.id}, this.files[0])"></label></td>
         <td><span class="dor">${j.dorsal ?? ""}</span>${esc(nombre(j))}</td>
-        <td><input id="usr${j.id}" value="${esc(p?.usuario || usuarioSug(j))}" style="width:150px" autocapitalize="none"></td>
+        <td><input id="usr${j.id}" value="${esc(p?.usuario || usuarioSug(j))}" style="width:140px" autocapitalize="none" aria-label="Usuario de ${esc(j.nombre)}"></td>
+        <td><input id="pwd${j.id}" type="text" placeholder="${p ? "Nueva (opcional)" : "Mín. 8 caracteres"}" style="width:150px" autocomplete="off" aria-label="Contraseña de ${esc(j.nombre)}"></td>
         <td>${p ? `<span class="pill g">Con acceso</span>` : `<span class="pill x">Sin acceso</span>`}</td>
-        <td style="white-space:nowrap"><button class="btn small" onclick="darAcceso(${j.id})">${p ? "Nueva contraseña" : "Crear acceso"}</button>
+        <td style="white-space:nowrap"><button class="btn small" onclick="darAcceso(${j.id})">${p ? "Guardar cambios" : "Crear acceso"}</button>
           ${p ? `<button class="btn small ghost" onclick="quitarAcceso(${j.id})">Quitar</button>` : ""}</td></tr>`; }).join("")}
     </table></div>
     <div class="row" style="margin-top:14px;align-items:center"><b>Foto del equipo</b>
@@ -1298,12 +1308,15 @@ function cardAccesos(){
       ${D.fotoEquipo ? `<img src="${D.fotoEquipo}" alt="Foto del equipo" style="height:60px;border-radius:8px">` : `<span class="muted">Sale arriba en el inicio de la app de cada jugador.</span>`}</div></div>`;
 }
 async function darAcceso(jid){
-  const usuario = $("#usr" + jid).value.trim().toLowerCase(), password = clavePro();
+  const usuario = $("#usr" + jid).value.trim().toLowerCase(), escrita = $("#pwd" + jid).value.trim();
+  const p = D.perfiles.find(x => x.jugador_id === jid);
+  if (escrita && escrita.length < 8) return toast("La contraseña tiene que tener al menos 8 caracteres");
+  const password = escrita || (p ? null : clavePro());
   const { data, error } = await sb.functions.invoke("gestionar-acceso", { body: { jugador_id: jid, usuario, password } });
   const msg = data?.error || (error && (await error.context?.json?.().catch(() => null))?.error) || error?.message;
   if (msg || !data?.ok) return toast("No se pudo: " + (msg || "error"));
   const j = D.jugador.find(x => x.id === jid);
-  $("#credDlg .cnom").textContent = nombre(j); $("#credDlg .cusr").textContent = data.usuario; $("#credDlg .cpas").textContent = password;
+  $("#credDlg .cnom").textContent = nombre(j); $("#credDlg .cusr").textContent = data.usuario; $("#credDlg .cpas").textContent = password || "(la de antes, sin cambios)";
   credDlg.showModal(); await cargar(); render();
 }
 async function quitarAcceso(jid){
