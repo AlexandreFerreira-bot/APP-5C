@@ -171,7 +171,7 @@ function zForm(j){
   }
   return `<h2 class="mtit">RPE de la sesión</h2><p class="msub">${esc(s.txt)} · ${fLarga(s.fecha)}. ¿Cuánto te costó? 1 muy suave · 10 máximo.</p>
     <div class="mcard"><h3>Esfuerzo percibido</h3>${escala("rpe", 1, 10, s.rpe)}</div>
-    <div class="mcard"><label class="mlab" for="zmin">Minutos ${s.tipo === "p" ? "jugados" : "de entreno"}</label><input id="zmin" type="number" min="0" max="200" inputmode="numeric" value="${s.min ?? ""}"></div>
+    <div class="mcard"><small>Minutos ${s.tipo === "p" ? "jugados" : "de entreno"} (los pone el entrenador)</small><b>${s.min ?? "Pendiente"}</b>${s.min != null && s.rpe != null ? `<small>Carga: ${s.rpe * s.min} UA</small>` : ""}</div>
     <button class="mbtn" onclick="guardarRpeJ()">Guardar RPE</button> ${volver}`;
 }
 async function guardarWellnessJ(f){
@@ -195,13 +195,10 @@ async function guardarPreJ(){
   ZJ.form = null; toast("Wellness pre guardado"); await cargar(); render();
 }
 async function guardarRpeJ(){
-  const rpe = elegido("rpe"), min = $("#zmin").value === "" ? null : +$("#zmin").value;
+  const rpe = elegido("rpe");
   if (rpe == null) return toast("Elige tu RPE");
-  if (min != null && (min < 0 || min > 200)) return toast("Minutos entre 0 y 200");
   const tipo = ZJ.ses[0], sid = +ZJ.ses.slice(1);
   let r = await guardarDatoJ("rpe", tipo, sid, ZJ.jid, { esfuerzo_percibido: rpe });
-  if (!r.error && min != null) { const ant = D[tipo === "p" ? "datos_fisicos_partido" : "datos_fisicos_entreno"].find(x => x.jugador_id === ZJ.jid && x[colSesion(tipo)] === sid);
-    r = await guardarDatoJ("fisicos", tipo, sid, ZJ.jid, { minutos: min, sprints: ant?.sprints ?? null }); }
   if (r.error) return toast("No se pudo guardar: " + r.error.message);
   ZJ.form = null; toast("RPE guardado"); await cargar(); render();
 }
