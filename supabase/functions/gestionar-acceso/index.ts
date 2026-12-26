@@ -14,20 +14,28 @@ export const DOMINIO = "jugadores.quintodato.example";
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "Método no permitido" }, 405);
-  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  const URL = Deno.env.get("SUPABASE_URL")!;
+  // Claves que Supabase pone en la función (las nuevas sb_secret / sb_publishable, o las antiguas)
+  const dic = (n: string) => { try { return JSON.parse(Deno.env.get(n) || "{}"); } catch { return {}; } };
+  const sec = dic("SUPABASE_SECRET_KEYS"), pub = dic("SUPABASE_PUBLISHABLE_KEYS");
+  const SECRETA = sec.default || Object.values(sec)[0] || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const PUBLICA = pub.default || Object.values(pub)[0] || Deno.env.get("SUPABASE_ANON_KEY");
+  if (!SECRETA || !PUBLICA) return json({ error: "Faltan las claves del servidor" }, 500);
+  const admin = createClient(URL, SECRETA as string, { auth: { persistSession: false } });
 
-  // ¿Quién llama? Tiene que ser el entrenador
-  const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-  const { data: u } = await admin.auth.getUser(jwt);
-  if (!u?.user) return json({ error: "Sesión no válida" }, 401);
-  const { data: yo } = await admin.from("perfil").select("rol").eq("user_id", u.user.id).maybeSingle();
-  if (yo?.rol !== "entrenador") return json({ error: "Solo el entrenador puede gestionar accesos" }, 403);
+  // ¿Quién llama? Se comprueba con su propia sesión: tiene que ser el entrenador
+  const auth = req.headers.get("Authorization") || "";
+  const comoEl = createClient(URL, PUBLICA as string, { auth: { persistSession: false }, global: { headers: { Authorization: auth } } });
+  const { data: esEnt, error: eRol } = await comoEl.rpc("es_entrenador");
+  if (eRol) { console.error("rol", eRol); return json({ error: "No se pudo comprobar tu cuenta: " + eRol.message }, 401); }
+  if (esEnt !== true) return json({ error: "Solo el entrenador puede gestionar accesos" }, 403);
 
   let b: { accion?: string; jugador_id?: number; usuario?: string; password?: string };
   try { b = await req.json(); } catch { return json({ error: "Datos no válidos" }, 400); }
   const jid = Number(b.jugador_id);
   if (!Number.isInteger(jid)) return json({ error: "Falta el jugador" }, 400);
-  const { data: actual } = await admin.from("perfil").select("user_id, usuario").eq("jugador_id", jid).maybeSingle();
+  const { data: actual, error: eAct } = await admin.from("perfil").select("user_id, usuario").eq("jugador_id", jid).maybeSingle();
+  if (eAct) { console.error("perfil", eAct); return json({ error: "Error del servidor: " + eAct.message }, 500); }
 
   if (b.accion === "quitar") {
     if (actual) { const r = await admin.auth.admin.deleteUser(actual.user_id); if (r.error) return json({ error: r.error.message }, 400); }
@@ -46,11 +54,11 @@ Deno.serve(async (req) => {
 
   if (actual) {
     const r = await admin.auth.admin.updateUserById(actual.user_id, password ? { email, password, email_confirm: true } : { email, email_confirm: true });
-    if (r.error) return json({ error: r.error.message }, 400);
+    if (r.error) { console.error("auth", r.error); return json({ error: r.error.message }, 400); }
     await admin.from("perfil").update({ usuario }).eq("user_id", actual.user_id);
   } else {
     const r = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { jugador_id: jid } });
-    if (r.error) return json({ error: r.error.message }, 400);
+    if (r.error) { console.error("auth", r.error); return json({ error: r.error.message }, 400); }
     const p = await admin.from("perfil").insert({ user_id: r.data.user.id, rol: "jugador", jugador_id: jid, usuario });
     if (p.error) { await admin.auth.admin.deleteUser(r.data.user.id); return json({ error: p.error.message }, 400); }
   }

@@ -274,7 +274,8 @@ async function init(){
       Pon la <i>Project URL</i> y la clave <i>anon</i> de Supabase al principio del script de <code>index.html</code>.</div>`;
     return;
   }
-  sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  // La sesión se guarda solo mientras la app está abierta: al volver a abrirla pide usuario y contraseña
+  sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storage: window.sessionStorage, persistSession: true } });
   const { data } = await sb.auth.getSession();
   user = data.session?.user ?? null;
   sb.auth.onAuthStateChange(async (_e, s) => {
