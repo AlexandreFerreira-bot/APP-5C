@@ -1,0 +1,7 @@
+-- Once apartados: tareas con categoría, plan de partido, datos personales, área del entrenador, chat de dos sentidos y escudos
+-- tarea: + categoria, descripcion (y 14 tareas nuevas por categoría)
+-- plan_partido (1 por partido): citacion, informe_rival, puntos_fuertes, puntos_debiles, jugadores_clave, video_url, analisis_video, plan_ataque, plan_defensa, abp, notas
+-- datos_personales (1 por jugador): fecha_nacimiento, direccion, telefono, correo, club_futbol, tutor_nombre, tutor_telefono  -> lo escribe el jugador, lo ve el entrenador
+-- nota_entrenador: tipo (modelo, video, tarea, partido, otro), titulo, contenido, enlace -> solo el entrenador
+-- mensaje: + autor ('jugador' | 'entrenador'); solo se puede cambiar la columna leido
+-- equipo: + escudo (ruta en el almacén privado "fotos")
