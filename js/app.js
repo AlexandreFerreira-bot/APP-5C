@@ -80,6 +80,7 @@ async function cargar(){
   D.mensaje = (await sb.from("mensaje").select("*")).data || [];
   D.plan_partido = (await sb.from("plan_partido").select("*")).data || [];
   D.datos_personales = (await sb.from("datos_personales").select("*")).data || [];
+  D.otra_convocatoria = (await sb.from("otra_convocatoria").select("*")).data || [];
   // Cuenta con la que se ha entrado (entrenador o jugador) y, para el entrenador, los accesos de todos
   D.yo = user ? (await sb.from("perfil").select("*").eq("user_id", user.id).maybeSingle()).data : null;
   D.perfiles = user ? ((await sb.from("perfil").select("*")).data || []) : [];

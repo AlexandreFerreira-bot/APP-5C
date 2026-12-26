@@ -305,7 +305,10 @@
   .pod b{font:700 16px/1.1 var(--cond)} .pod span{font:800 20px var(--cond);color:var(--rojo)} .pod em{position:absolute;top:-12px;background:#18191D;color:#fff;font:800 15px var(--cond);font-style:normal;border-radius:999px;padding:3px 10px}
   .pod.p1{order:2;padding-top:24px;background:linear-gradient(#FFF6D6,#F6F5F5)} .pod.p1 em{background:#C9A227} .pod.p2{order:1} .pod.p3{order:3} .pod.nos{box-shadow:0 0 0 2px var(--rojo)}
   table.clas td,table.clas th{padding:9px 7px} table.clas tr.nos td{background:var(--rojo-claro);font-weight:700} table.clas .pos{font:800 18px var(--cond);width:34px}
-  table.clas tr.z1 .pos{color:#C9A227} table.clas tr.zd .pos{color:var(--bad)} table.clas .pts{font:800 19px var(--cond)}
+  table.clas tr.z1 .pos{color:#fff;background:#1F8A4C;box-shadow:inset 4px 0 0 #0F5C30} table.clas tr.zd .pos{color:#fff;background:var(--bad);box-shadow:inset 4px 0 0 #7A1010}
+  .zleyenda{display:flex;flex-wrap:wrap;gap:8px 18px;margin:10px 2px 4px;font-size:13px;font-weight:600}
+  .zleyenda span{display:inline-flex;align-items:center;gap:7px} .zleyenda i{width:14px;height:14px;border-radius:3px;display:inline-block}
+  .zleyenda .lf4 i{background:#1F8A4C} .zleyenda .ldes i{background:var(--bad)} table.clas .pts{font:800 19px var(--cond)}
   .eqc{display:inline-flex;align-items:center;gap:8px}
   .forma5{display:inline-flex;gap:3px} .forma5 i{width:22px;height:22px;border-radius:5px;display:grid;place-items:center;font:700 11px var(--texto);font-style:normal;color:#fff}
   .forma5 .v{background:var(--ok)} .forma5 .e{background:#8A8C93} .forma5 .d{background:var(--bad)}
@@ -375,3 +378,5 @@
     .semana{grid-template-columns:1fr}.sdia{min-height:0}.dia{min-height:64px}.ev span{display:none}.ev{justify-content:center;padding:2px}.apcab h2{font-size:32px}
     .vsbox{grid-template-columns:1fr;}.gol{grid-template-columns:30px 1fr 50px}.gol .hbt,.gol small{display:none}.mp{grid-template-columns:1fr auto 1fr;gap:6px;padding:8px}.mp .eq{font-size:13px;flex-direction:column}.mp .eq.l{flex-direction:column-reverse}
     .hb{grid-template-columns:100px 1fr 54px}}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 16px} .grid3 label{display:flex;flex-direction:column;gap:5px;font-weight:600;font-size:13px}
+  @media(max-width:800px){.grid3{grid-template-columns:1fr} .grid3 label[style]{grid-column:auto!important}}

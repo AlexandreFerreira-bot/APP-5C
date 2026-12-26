@@ -110,7 +110,8 @@ function zEstadisticas(j){
     <div class="mcard"><h3>Partido a partido</h3><div class="scroll"><table class="mtab"><tr><th>J</th><th>Rival</th><th>Resultado</th><th>Convocado</th><th>Min</th><th>Goles</th><th>TA</th><th>TR</th><th>RPE</th></tr>
       ${jugados.map(p => { const x = g.find(y => y.partido_id === p.id); return `<tr><td>${p.jornada ?? ""}</td><td><span class="rivc">${escudo(equipoDe(p.equipo_id), 22)}${esc(p.rival)}</span></td>
         <td>${p.goles_a_favor != null ? `<span class="mres ${p.goles_a_favor > p.goles_en_contra ? "v" : p.goles_a_favor < p.goles_en_contra ? "d" : ""}">${p.goles_a_favor}-${p.goles_en_contra}</span>` : "–"}</td>
-        <td>${x ? `<span class="pill g">Sí</span>` : `<span class="pill x">No</span>`}</td><td>${x?.minutos ?? "–"}</td><td>${x ? x.goles || 0 : "–"}</td><td>${x ? x.tarjetas_amarillas || 0 : "–"}</td><td>${x ? x.tarjetas_rojas || 0 : "–"}</td><td>${x?.esfuerzo_percibido ?? "–"}</td></tr>`; }).join("") || `<tr><td colspan="9" class="muted">Sin partidos</td></tr>`}</table></div></div>`;
+        <td>${x ? `<span class="pill g">Sí</span>` : `<span class="pill x">No</span>`}</td><td>${x?.minutos ?? "–"}</td><td>${x ? x.goles || 0 : "–"}</td><td>${x ? x.tarjetas_amarillas || 0 : "–"}</td><td>${x ? x.tarjetas_rojas || 0 : "–"}</td><td>${x?.esfuerzo_percibido ?? "–"}</td></tr>`; }).join("") || `<tr><td colspan="9" class="muted">Sin partidos</td></tr>`}</table></div></div>
+    ${otrasCard(j)}`;
 }
 
 function zProgreso(j){
@@ -201,4 +202,13 @@ async function guardarRpeJ(){
   let r = await guardarDatoJ("rpe", tipo, sid, ZJ.jid, { esfuerzo_percibido: rpe });
   if (r.error) return toast("No se pudo guardar: " + r.error.message);
   ZJ.form = null; toast("RPE guardado"); await cargar(); render();
+}
+
+// Partidos con cadetes y selecciones (los mete el entrenador en Edición)
+function otrasCard(j){
+  const o = (D.otra_convocatoria || []).filter(x => x.jugador_id === j.id);
+  if (!o.length) return "";
+  const T = { cadete: "Cadetes", seleccion_coruna: "Selección coruñesa", seleccion_gallega: "Selección gallega" };
+  return `<div class="mcard"><h3>Cadetes y selecciones</h3><div class="scroll"><table class="mtab"><tr><th>Fecha</th><th>Con quién</th><th>Rival / evento</th><th>Estado</th><th>Min</th><th>Goles</th></tr>
+    ${o.map(x => `<tr><td>${fCorta(x.fecha)}</td><td>${T[x.tipo]}</td><td>${esc(x.evento || "–")}</td><td>${x.estado === "convocado" ? `<span class="pill y">Va a ir</span>` : `<span class="pill g">Jugó</span>`}</td><td>${x.minutos ?? "–"}</td><td>${x.goles ?? "–"}</td></tr>`).join("")}</table></div></div>`;
 }
