@@ -64,6 +64,8 @@ function vZona(){
   </div>`;
 }
 function abrirPend(f, k){ ZJ.form = f; if (f === "wd") ZJ.fecha = k; else ZJ.ses = k; render(); }
+// Una sola forma de abrir el wellness diario, se entre por donde se entre (aviso, Inicio o pestaña Wellness)
+function abrirWellness(f){ ZJ.jid = D.yo?.jugador_id ?? ZJ.jid; ZJ.form = "wd"; ZJ.fecha = f || hoyL(); render(); scrollTo(0, 0); }
 
 function zInicio(j){
   const hoy = hoyL(), c7 = ventanaCarga(j.id, 7), p = proximo(), ult = sesionesJ(j.id).find(s => s.rpe != null);
@@ -72,7 +74,7 @@ function zInicio(j){
     <div class="mhola"><div><small>INFANTIL A · TEMPORADA 26/27</small><h2>${propio ? "¡Hola, " + esc(j.nombre) + "!" : esc(nombre(j))}</h2><p>${fLarga(hoy)}</p></div>${avatar(j)}</div>
     <div class="mcarga"><div><small>CARGA DE LOS ÚLTIMOS 7 DÍAS</small><h3>Semana de trabajo</h3><p>Carga interna (RPE × minutos)</p></div><div class="mua"><b>${c7.reduce((a, d) => a + d.ua, 0)}</b><span>UA</span></div></div>
     <div class="mtiles">
-      <button onclick="${propio ? "ZJ.form='wd';ZJ.fecha=hoyL()" : "ZJ.tab='wellness'"};render()"><span class="mic">${icono(ZTABS[1][2])}</span><b>Wellness</b><small>${wHoy ? "Hecho hoy" : "Pendiente hoy"}</small></button>
+      <button onclick="${propio ? "abrirWellness()" : "ZJ.tab='wellness';render()"}"><span class="mic">${icono(ZTABS[1][2])}</span><b>Wellness</b><small>${wHoy ? "Hecho hoy" : "Pendiente hoy"}</small></button>
       <button onclick="ZJ.tab='sesiones';render()"><span class="mic">${icono(ZTABS[2][2])}</span><b>Pre y RPE</b><small>${sesionesJ(j.id).filter(s => s.fecha <= hoy && s.rpe == null).length} sin RPE</small></button>
       <button onclick="ZJ.tab='estadisticas';render()"><span class="mic">${icono(ZTABS[3][2])}</span><b>Estadísticas</b><small>Partido a partido</small></button>
       <button onclick="irA('chat')"><span class="mic">${icono("M3 5h18v12H8l-5 4z")}</span><b>Chat</b><small>Con el entrenador</small></button>
@@ -88,8 +90,9 @@ function zWellness(j){
   const propio = yoMismo(j.id), wd = D.wellness_diario.filter(w => w.jugador_id === j.id).sort((a, b) => b.fecha.localeCompare(a.fecha));
   const dias = Array.from({ length: 7 }, (_, i) => masDias(hoyL(), -i));
   return `<h2 class="mtit">Wellness diario</h2><p class="msub">Cada mañana, del 1 al 5 (5 = mejor). ${propio ? "Puedes rellenar o corregir los últimos 7 días." : ""}</p>
+    ${propio ? `<button class="mbtn" onclick="abrirWellness()">${D.wellness_diario.some(w => w.jugador_id === j.id && w.fecha === hoyL()) ? "Corregir el wellness de hoy" : "Rellenar el wellness de hoy"}</button>` : ""}
     <div class="mcard"><h3>Esta semana</h3><div class="wsem">${dias.map(f => { const w = wd.find(x => x.fecha === f), b = bienDia(w);
-      return `<button class="wdia ${w ? semaf(b) : "vacio"}" ${propio ? `onclick="ZJ.form='wd';ZJ.fecha='${f}';render()"` : "disabled"}><small>${new Date(f + "T12:00").toLocaleDateString("es-ES", { weekday: "short" })}</small><b>${new Date(f + "T12:00").getDate()}</b><span>${w ? b + "%" : propio ? "Rellenar" : "–"}</span></button>`; }).join("")}</div></div>
+      return `<button class="wdia ${w ? semaf(b) : "vacio"}" ${propio ? `onclick="abrirWellness('${f}')"` : "disabled"}><small>${new Date(f + "T12:00").toLocaleDateString("es-ES", { weekday: "short" })}</small><b>${new Date(f + "T12:00").getDate()}</b><span>${w ? b + "%" : propio ? "Rellenar" : "–"}</span></button>`; }).join("")}</div></div>
     <div class="mcard"><h3>Historial</h3><div class="scroll"><table class="mtab"><tr><th>Fecha</th><th>Sueño</th><th>Fatiga</th><th>Dolor</th><th>Estrés</th><th>Ánimo</th><th>Bienestar</th></tr>
       ${wd.slice(0, 30).map(w => `<tr><td>${fCorta(w.fecha)}</td><td>${w.calidad_sueno}</td><td>${w.fatiga}</td><td>${w.dolor_muscular}</td><td>${w.estres}</td><td>${w.estado_animo}</td><td>${pill(bienDia(w))}</td></tr>`).join("") || `<tr><td colspan="7" class="muted">Sin registros</td></tr>`}</table></div></div>`;
 }
@@ -183,7 +186,7 @@ async function guardarWellnessJ(f){
   let r = await sb.from("wellness_diario").delete().eq("jugador_id", ZJ.jid).eq("fecha", f);
   if (!r.error) r = await sb.from("wellness_diario").insert(fila);
   if (r.error) return toast("No se pudo guardar: " + r.error.message);
-  ZJ.form = null; toast("Wellness guardado"); await cargar(); render();
+  ZJ.form = null; ZJ.tab = "wellness"; toast("Wellness guardado"); await cargar(); render();
 }
 async function guardarDatoJ(clave, tipo, sid, jid, d){
   const T = TABLA_DATO[clave], col = colSesion(tipo), ya = D[tipo === "p" ? T.vp : T.ve].find(x => x.jugador_id === jid && x[col] === sid);

@@ -128,7 +128,8 @@ const esJugador = () => D.yo?.rol === "jugador";
 const puedeEditar = () => esEntrenador();
 // Sin sesión se puede ver todo, pero guardar/borrar pide entrar
 document.addEventListener("click", ev => {
-  const b = ev.target.closest("button"); if (!b || esEntrenador() || b.closest(".movil, .zona")) return; // en la Zona jugador cada uno guarda lo suyo (lo controla la base de datos)
+  const b = ev.target.closest("button"); if (!b || esEntrenador() || b.closest(".movil, .zona, .chat")) return;
+  if (esJugador() && /J\(|abrirWellness|abrirPend|cambiarClave|guardarPersonales|enviarChat/.test(b.getAttribute("onclick") || "")) return; // lo suyo, siempre // en la Zona jugador cada uno guarda lo suyo (lo controla la base de datos)
   if (/guardar|borrar|nuevo|añadir|quitar/i.test(b.getAttribute("onclick") || "")) {
     ev.preventDefault(); ev.stopImmediatePropagation(); toast(user ? "Solo el entrenador puede cambiar esto" : "Para guardar cambios, pulsa Entrar"); }
 }, true);
