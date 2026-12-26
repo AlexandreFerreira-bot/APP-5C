@@ -150,6 +150,17 @@
   @media(max-width:900px){.zona{grid-template-columns:1fr;gap:0}.zver{order:-1;padding:0 0 8px}.zver p,.zres{display:none}.zver label{display:flex;align-items:center;gap:8px;font-size:14px}.zver select{margin:0;flex:1}
     body.enzona>header,body.enzona>#tabs{display:none} body.enzona main{padding:8px 0 0}
     body.enzona .zver{padding:0 12px 8px}.movil{border:0;border-radius:0;box-shadow:none;height:calc(100dvh - 60px);min-height:0;position:static}}
+  /* Modo jugador: solo su app, a pantalla completa */
+  body.modojugador>header,body.modojugador>#tabs,body.modojugador .zver{display:none}
+  body.modojugador main{max-width:none;padding:0}
+  body.modojugador .zona{display:block}
+  body.modojugador .movil{max-width:480px;margin:0 auto;height:100dvh;min-height:0;border:0;border-radius:0;box-shadow:none;position:static}
+  @media(min-width:520px){body.modojugador{background:#18191D} body.modojugador .movil{margin:16px auto;height:calc(100dvh - 32px);border-radius:28px}}
+  .mavatar.foto{object-fit:cover;padding:0}
+  .mequipo{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;margin-bottom:12px;display:block}
+  .avj{width:44px;height:44px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--rojo);color:#fff;font:800 18px var(--cond)}
+  .subefoto{cursor:pointer;display:inline-block} .subefoto:hover .avj{outline:3px solid var(--rojo-claro)}
+  .accesos td{vertical-align:middle}
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -170,11 +181,18 @@
 <main id="app"><p class="muted">Cargando…</p></main>
 <div class="toast" id="toast"></div>
 
+<dialog id="credDlg">
+  <h3 style="margin-top:0">Acceso creado</h3>
+  <p>Dale estos datos a <b class="cnom"></b> en persona. Al entrar podrá cambiar la contraseña en <b>Perfil</b>.</p>
+  <p style="font-size:18px;line-height:1.8">Usuario: <b class="cusr" style="font-family:monospace"></b><br>Contraseña: <b class="cpas" style="font-family:monospace;color:var(--rojo)"></b></p>
+  <p class="muted">Apúntalos ahora: la contraseña no se vuelve a mostrar.</p>
+  <p style="text-align:right;margin-bottom:0"><button class="btn" onclick="credDlg.close()">Hecho</button></p>
+</dialog>
 <dialog id="loginDlg">
   <h3 style="margin-top:0">Entrar</h3>
-  <p class="muted">Acceso para el cuerpo técnico del 5 Coruña FS.</p>
+  <p class="muted">Jugadores: entra con el usuario y la contraseña que te dio el entrenador. Entrenador: con tu correo.</p>
   <div class="row" style="flex-direction:column;align-items:stretch">
-    <label>Correo<input id="lgMail" type="email" autocomplete="username"></label>
+    <label>Usuario o correo<input id="lgMail" type="text" autocapitalize="none" autocomplete="username"></label>
     <label>Contraseña<input id="lgPass" type="password" autocomplete="current-password"></label>
   </div>
   <p style="display:flex;gap:8px;justify-content:flex-end;margin-bottom:0">
@@ -258,6 +276,10 @@ async function cargar(){
   D.jugador.sort((a,b) => (a.dorsal ?? 99) - (b.dorsal ?? 99));
   // Mensajes de los jugadores: privados, solo con sesión iniciada
   D.mensaje = user ? ((await sb.from("mensaje").select("*")).data || []) : [];
+  // Cuenta con la que se ha entrado (entrenador o jugador) y, para el entrenador, los accesos de todos
+  D.yo = user ? (await sb.from("perfil").select("*").eq("user_id", user.id).maybeSingle()).data : null;
+  D.perfiles = user ? ((await sb.from("perfil").select("*")).data || []) : [];
+  await cargarFotos();
   // Une cada dato con su sesión a través de CONLLEVA (vista: jugador + partido/entreno + valores + _id)
   for (const k of ["wpre","rpe","fisicos"]) { const T = TABLA_DATO[k];
     const unir = (con, col) => D[con].map(c => { const e = D[T.ent].find(x => x.id === c[T.fk]); return e ? { ...e, [col]: c[col], _id: e.id } : null; }).filter(Boolean);
@@ -281,22 +303,26 @@ async function cargar(){
 /* ---------- Usuario ---------- */
 function pintarUsuario(){
   $("#userBox").innerHTML = user
-    ? `<span>${esc(user.email)}</span><button class="btn small ghost" onclick="sb.auth.signOut()">Salir</button>`
+    ? `<span>${esc(D.yo?.usuario && D.yo.rol === "jugador" ? D.yo.usuario : user.email)}</span><button class="btn small ghost" onclick="sb.auth.signOut()">Salir</button>`
     : `<button class="btn small acc" onclick="loginDlg.showModal()">Entrar</button>`;
 }
 async function doLogin(){
-  const { error } = await sb.auth.signInWithPassword({ email: $("#lgMail").value.trim(), password: $("#lgPass").value });
+  const u = $("#lgMail").value.trim().toLowerCase();
+  const { error } = await sb.auth.signInWithPassword({ email: u.includes("@") ? u : `${u}@${DOMINIO_JUG}`, password: $("#lgPass").value });
   if (error) return toast("Correo o contraseña incorrectos");
   $("#lgPass").value = ""; loginDlg.close(); toast("Sesión iniciada");
 }
-const puedeEditar = () => !!user;
+const DOMINIO_JUG = "jugadores.quintodato.example"; // los usuarios de jugador se guardan como usuario@este-dominio (no es un correo real)
+const esEntrenador = () => D.yo?.rol === "entrenador";
+const esJugador = () => D.yo?.rol === "jugador";
+const puedeEditar = () => esEntrenador();
 // Sin sesión se puede ver todo, pero guardar/borrar pide entrar
 document.addEventListener("click", ev => {
-  const b = ev.target.closest("button"); if (!b || user) return;
+  const b = ev.target.closest("button"); if (!b || esEntrenador() || b.closest(".movil")) return;
   if (/guardar|borrar|nuevo|añadir|quitar/i.test(b.getAttribute("onclick") || "")) {
-    ev.preventDefault(); ev.stopImmediatePropagation(); toast("Para guardar cambios, pulsa Entrar"); }
+    ev.preventDefault(); ev.stopImmediatePropagation(); toast(user ? "Solo el entrenador puede cambiar esto" : "Para guardar cambios, pulsa Entrar"); }
 }, true);
-const candado = () => puedeEditar() ? "" : `<p class="muted">🔒 Inicia sesión (botón <b>Entrar</b>) para guardar cambios.</p>`;
+const candado = () => puedeEditar() ? "" : `<p class="muted">🔒 ${user ? "Solo el entrenador puede guardar cambios aquí." : "Inicia sesión (botón <b>Entrar</b>) para guardar cambios."}</p>`;
 
 /* ---------- Pestañas ---------- */
 const TABS = [["planificar","Planificar"],["zona","Zona jugador"],["mensajes","Mensajes"],["liga","Liga y clasificación"],["sesiones","Partidos y entrenos"],["diario","Wellness diario"],["wpre","Wellness pre"],["rpe","RPE"],["fisicos","Datos físicos"],["stats","Goles y tarjetas"],["jugadores","Jugadores"],["modelo","Modelo E-R"]];
@@ -310,6 +336,8 @@ addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h !
 function render(){
   if (!sb) return;
   if (chart) { chart.destroy(); chart = null; }
+  if (esJugador()) { tab = "zona"; ZJ.jid = D.yo.jugador_id; }
+  document.body.classList.toggle("modojugador", esJugador());
   pintarTabs();
   document.body.classList.toggle("enzona", tab === "zona");
   ({planificar:vPlanificar, liga:vLiga, sesiones:vSesiones, wpre:()=>vSeccion('wpre'), rpe:()=>vSeccion('rpe'), fisicos:()=>vSeccion('fisicos'), stats:()=>vSeccion('stats'), diario:vDiario, jugadores:vJugadores, modelo:vModelo, zona:vZona, mensajes:vMensajes})[tab]();
@@ -977,7 +1005,7 @@ function vJugadores(){
   // PJ = partidos en los que el jugador está marcado como "Jugó" (filas de JUEGA)
   const tot = jid => D.juega.filter(g => g.jugador_id === jid).reduce((a,g) => ({ pj:a.pj+1, min:a.min+(g.minutos||0), g:a.g+(g.goles||0), ta:a.ta+(g.tarjetas_amarillas||0), tr:a.tr+(g.tarjetas_rojas||0) }), { pj:0, min:0, g:0, ta:0, tr:0 });
   const ent = jid => D.entrena.filter(x => x.jugador_id === jid).length;
-  $("#app").innerHTML = `${candado()}
+  $("#app").innerHTML = `${candado()}${cardAccesos()}
   <div class="card"><h2>Añadir jugador</h2><div class="row">
     <label>Nombre<input id="jN"></label><label>Apellidos<input id="jA"></label>
     <label>Dorsal<input type="number" id="jD" min="1" max="99"></label>
@@ -1069,7 +1097,7 @@ function vZona(){
       </table></div><p class="muted">Pulsa un jugador para ver su app.</p></div></div>
     <div class="movil">
       <div class="mtop"><img src="img/logo-rojo.png" width="36" height="36" alt="">
-        <div><b>QUINTO DATO</b><small>5 CORUÑA FUTBOL SALA</small></div><span class="mtemp">26/27</span><span class="mcat">Infantil A</span></div>
+        <div><b>QUINTO DATO</b><small>5 CORUÑA FUTBOL SALA</small></div><span class="mtemp">26/27</span>${esJugador() ? `<button class="mchip" onclick="sb.auth.signOut()">Salir</button>` : `<span class="mcat">Infantil A</span>`}</div>
       <div class="mcuerpo">${cuerpo}<p class="mpie">QUINTO DATO · Acceso privado</p></div>
       <nav class="mnav">${ZTABS.map(([k, t, d]) => `<button class="${!ZJ.form && ZJ.tab === k ? "on" : ""}" onclick="ZJ.tab='${k}';ZJ.form=null;render();document.querySelector('.mcuerpo').scrollTop=0">${icono(d)}<span>${t}</span></button>`).join("")}</nav>
     </div></div>`;
@@ -1080,8 +1108,8 @@ function zInicio(j){
   const wHoy = D.wellness_diario.some(w => w.jugador_id === j.id && w.fecha === hoy);
   const ult = sesionesJ(j.id)[0], p = proximo();
   const ultC = [...cargas(j.id)].pop(), ultS = sesionesJ(j.id).find(s => s.rpe != null);
-  return `<div class="mhola"><div><small>INFANTIL A · TEMPORADA 26/27</small><h2>¡Hola, ${esc(j.nombre)}!</h2><p>${fLarga(hoy)} · Tu seguimiento deportivo</p></div>
-      <span class="mavatar">${esc(j.dorsal ?? siglas(nombre(j)))}</span></div>
+  return `${D.fotoEquipo ? `<img class="mequipo" src="${D.fotoEquipo}" alt="Foto del equipo Infantil A">` : ""}<div class="mhola"><div><small>INFANTIL A · TEMPORADA 26/27</small><h2>¡Hola, ${esc(j.nombre)}!</h2><p>${fLarga(hoy)} · Tu seguimiento deportivo</p></div>
+      ${avatar(j)}</div>
     <div class="mcarga"><div><small>TU CARGA DE 7 DÍAS</small><h3>Semana de trabajo</h3><p>Carga interna acumulada · sRPE</p></div><div class="mua"><b>${v.total}</b><span>UA</span></div></div>
     <div class="mtiles">
       <button onclick="ZJ.form='wellness';render()"><span class="mic">${icono("M12 21s-8-5-8-11a4 4 0 0 1 8-2 4 4 0 0 1 8 2c0 6-8 11-8 11z")}</span><b>Wellness</b><small>${wHoy ? "Completado hoy" : "Pendiente hoy"}</small></button>
@@ -1147,11 +1175,15 @@ function zMensajes(j){
 
 function zPerfil(j){
   return `<h2 class="mtit">Perfil</h2>
-    <div class="mcard"><h3>Datos deportivos</h3><div class="mper"><span class="mavatar g">${esc(j.dorsal ?? "?")}</span>
+    <div class="mcard"><h3>Datos deportivos</h3><div class="mper">${avatar(j)}
       <div><b>${esc(nombre(j))}</b><small>Infantil A · Dorsal ${esc(j.dorsal ?? "—")} · ${esc(j.posicion || "Sin posición")}${j.edad ? " · " + j.edad + " años" : ""}</small></div></div></div>
     <div class="mcard"><h3>Instalar en el móvil</h3><p class="muted">En Android, abre la app en Chrome y pulsa «Instalar aplicación» o «Añadir a pantalla de inicio». En iPhone, ábrela en Safari, pulsa Compartir y «Añadir a pantalla de inicio».</p></div>
     <div class="mcard"><h3>Estado de la aplicación</h3><p class="maviso">Acceso restringido. Los datos son del 5 Coruña FS y solo los ve el cuerpo técnico. No introduzcas diagnósticos ni documentación médica.</p>
-      <button class="mbtn sec" onclick="irA('planificar')">Volver a la vista del entrenador</button></div>`;
+      ${esJugador() ? "" : `<button class="mbtn sec" onclick="irA('planificar')">Volver a la vista del entrenador</button>`}</div>
+    ${esJugador() ? `<div class="mcard"><h3>Cambiar contraseña</h3><p class="muted">Tu usuario es <b>${esc(D.yo.usuario)}</b>. Cambia la contraseña que te dio el entrenador por una tuya.</p>
+      <label class="mlab" for="zc1">Nueva contraseña</label><input id="zc1" type="password" autocomplete="new-password" minlength="8">
+      <label class="mlab" for="zc2" style="margin-top:8px">Repítela</label><input id="zc2" type="password" autocomplete="new-password" minlength="8">
+      <button class="mbtn" onclick="cambiarClave()">Guardar contraseña</button></div>` : ""}`;
 }
 
 // Formularios rápidos del jugador
@@ -1176,7 +1208,7 @@ function zForm(j){
 }
 const elegido = k => { const b = document.querySelector(`.mesc5 button.on[data-k="${k}"]`); return b ? +b.dataset.v : null; };
 async function guardarWellnessJ(){
-  if (!puedeEditar()) return toast("Para guardar cambios, pulsa Entrar");
+  if (!user) return toast("Para guardar, pulsa Entrar");
   const fila = { jugador_id: ZJ.jid, fecha: hoyL() };
   for (const [k, t] of WCAMPOS) { fila[k] = elegido(k); if (fila[k] == null) return toast("Falta: " + t); }
   let r = await sb.from("wellness_diario").delete().eq("jugador_id", ZJ.jid).eq("fecha", fila.fecha);
@@ -1192,7 +1224,7 @@ async function guardarDatoJ(clave, tipo, sid, jid, d){
   return sb.from(T[tipo]).insert({ [T.fk]: r.data.id, [col]: sid });
 }
 async function guardarRpeJ(){
-  if (!puedeEditar()) return toast("Para guardar cambios, pulsa Entrar");
+  if (!user) return toast("Para guardar, pulsa Entrar");
   const rpe = elegido("rpe"), min = $("#zmin").value === "" ? null : +$("#zmin").value;
   if (rpe == null) return toast("Elige tu RPE");
   if (min != null && (min < 0 || min > 200)) return toast("Minutos entre 0 y 200");
@@ -1204,7 +1236,7 @@ async function guardarRpeJ(){
   ZJ.form = null; toast("RPE guardado"); await cargar(); render();
 }
 async function enviarMensaje(){
-  if (!puedeEditar()) return toast("Para enviar, pulsa Entrar");
+  if (!user) return toast("Para enviar, pulsa Entrar");
   const t = $("#zmsg").value.trim(); if (!t) return toast("Escribe el mensaje");
   const r = await sb.from("mensaje").insert({ jugador_id: ZJ.jid, texto: t });
   if (r.error) return toast("No se pudo enviar: " + r.error.message);
@@ -1222,6 +1254,95 @@ function vMensajes(){
       <div style="display:flex;gap:6px">${m.leido ? "" : `<button class="btn small" onclick="leerMensaje(${m.id})">Marcar leído</button>`}<button class="btn small ghost" onclick="borrar('mensaje',${m.id})">Borrar</button></div></div>`; }).join("") || `<p class="muted">Todavía no hay mensajes. Los jugadores escriben desde la «Zona jugador».</p>`}</div>`;
 }
 async function leerMensaje(id){ const r = await sb.from("mensaje").update({ leido: true }).eq("id", id); if (r.error) return toast(r.error.message); await cargar(); render(); }
+
+/* =====================================================================
+   CUENTAS Y FOTOS — cada jugador tiene su usuario y contraseña; el entrenador el suyo.
+   Las fotos están en un almacén privado de Supabase: solo se ven con sesión iniciada.
+   ===================================================================== */
+async function cargarFotos(){
+  D.fotos = {}; D.fotoEquipo = null;
+  if (!user) return;
+  const paths = D.jugador.map(j => j.foto).filter(Boolean);
+  const eq = await sb.storage.from("fotos").list("", { search: "equipo" });
+  const fe = (eq.data || []).find(f => f.name.startsWith("equipo"));
+  if (fe) paths.push(fe.name);
+  if (!paths.length) return;
+  const r = await sb.storage.from("fotos").createSignedUrls(paths, 3600);
+  (r.data || []).forEach(x => { if (x.signedUrl) D.fotos[x.path] = x.signedUrl; });
+  if (fe) D.fotoEquipo = D.fotos[fe.name] || null;
+}
+const avatar = (j, cls = "mavatar") => D.fotos?.[j.foto] ? `<img class="${cls} foto" src="${D.fotos[j.foto]}" alt="Foto de ${esc(j.nombre)}">` : `<span class="${cls}">${esc(j.dorsal ?? siglas(nombre(j)))}</span>`;
+
+async function cambiarClave(){
+  const a = $("#zc1").value, b = $("#zc2").value;
+  if (a.length < 8) return toast("Mínimo 8 caracteres");
+  if (a !== b) return toast("Las dos contraseñas no coinciden");
+  const { error } = await sb.auth.updateUser({ password: a });
+  if (error) return toast("No se pudo cambiar: " + error.message);
+  $("#zc1").value = $("#zc2").value = ""; toast("Contraseña cambiada");
+}
+
+// Contraseña provisional fácil de dictar (sin letras que se confunden)
+function clavePro(){
+  const L = "abcdefghjkmnpqrstuvwxyz", N = "23456789", r = n => crypto.getRandomValues(new Uint32Array(n));
+  return [...r(5)].map(x => L[x % L.length]).join("") + [...r(3)].map(x => N[x % N.length]).join("");
+}
+const usuarioSug = j => (j.nombre.split(" ")[0] + (j.dorsal ?? j.id)).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+
+function cardAccesos(){
+  if (!esEntrenador()) return "";
+  return `<div class="card"><h2>Accesos y fotos de los jugadores</h2>
+    <p class="muted">Crea a cada jugador su usuario y una contraseña provisional. Dásela en persona: al entrar, la puede cambiar en <b>Perfil</b>. Las fotos solo se ven con sesión iniciada.</p>
+    <div class="scroll"><table class="accesos">
+      <tr><th>Foto</th><th>Jugador</th><th>Usuario</th><th>Estado</th><th></th></tr>
+      ${D.jugador.map(j => { const p = D.perfiles.find(x => x.jugador_id === j.id); return `<tr>
+        <td><label class="subefoto" title="Cambiar foto">${avatar(j, "avj")}<input type="file" accept="image/*" hidden onchange="subirFoto(${j.id}, this.files[0])"></label></td>
+        <td><span class="dor">${j.dorsal ?? ""}</span>${esc(nombre(j))}</td>
+        <td><input id="usr${j.id}" value="${esc(p?.usuario || usuarioSug(j))}" style="width:150px" autocapitalize="none"></td>
+        <td>${p ? `<span class="pill g">Con acceso</span>` : `<span class="pill x">Sin acceso</span>`}</td>
+        <td style="white-space:nowrap"><button class="btn small" onclick="darAcceso(${j.id})">${p ? "Nueva contraseña" : "Crear acceso"}</button>
+          ${p ? `<button class="btn small ghost" onclick="quitarAcceso(${j.id})">Quitar</button>` : ""}</td></tr>`; }).join("")}
+    </table></div>
+    <div class="row" style="margin-top:14px;align-items:center"><b>Foto del equipo</b>
+      <label class="btn ghost small" style="cursor:pointer">${D.fotoEquipo ? "Cambiar foto" : "Subir foto"}<input type="file" accept="image/*" hidden onchange="subirFoto(null, this.files[0])"></label>
+      ${D.fotoEquipo ? `<img src="${D.fotoEquipo}" alt="Foto del equipo" style="height:60px;border-radius:8px">` : `<span class="muted">Sale arriba en el inicio de la app de cada jugador.</span>`}</div></div>`;
+}
+async function darAcceso(jid){
+  const usuario = $("#usr" + jid).value.trim().toLowerCase(), password = clavePro();
+  const { data, error } = await sb.functions.invoke("gestionar-acceso", { body: { jugador_id: jid, usuario, password } });
+  const msg = data?.error || (error && (await error.context?.json?.().catch(() => null))?.error) || error?.message;
+  if (msg || !data?.ok) return toast("No se pudo: " + (msg || "error"));
+  const j = D.jugador.find(x => x.id === jid);
+  $("#credDlg .cnom").textContent = nombre(j); $("#credDlg .cusr").textContent = data.usuario; $("#credDlg .cpas").textContent = password;
+  credDlg.showModal(); await cargar(); render();
+}
+async function quitarAcceso(jid){
+  if (!confirm("¿Quitar el acceso a este jugador? No podrá entrar hasta que le crees uno nuevo. Sus datos no se borran.")) return;
+  const { data, error } = await sb.functions.invoke("gestionar-acceso", { body: { accion: "quitar", jugador_id: jid } });
+  if (error || !data?.ok) return toast("No se pudo quitar el acceso");
+  toast("Acceso quitado"); await cargar(); render();
+}
+// Reduce la foto en el navegador (máx. 1200 px, JPEG) antes de subirla
+function reducir(file, max){
+  return new Promise((ok, ko) => { const img = new Image(); img.onload = () => {
+    const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas");
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    c.toBlob(b => b ? ok(b) : ko(new Error("No se pudo leer la foto")), "image/jpeg", .82); URL.revokeObjectURL(img.src); };
+    img.onerror = () => ko(new Error("Ese archivo no es una foto válida")); img.src = URL.createObjectURL(file); });
+}
+async function subirFoto(jid, file){
+  if (!file) return;
+  try {
+    const blob = await reducir(file, jid ? 600 : 1400);
+    const path = jid ? `jugadores/${jid}-${Date.now()}.jpg` : "equipo.jpg";
+    const r = await sb.storage.from("fotos").upload(path, blob, { contentType: "image/jpeg", upsert: true });
+    if (r.error) throw r.error;
+    if (jid) { const ant = D.jugador.find(x => x.id === jid)?.foto;
+      const u = await sb.from("jugador").update({ foto: path }).eq("id", jid); if (u.error) throw u.error;
+      if (ant) await sb.storage.from("fotos").remove([ant]); }
+    toast("Foto guardada"); await cargar(); render();
+  } catch (e) { toast("No se pudo subir: " + e.message); }
+}
 
 init();
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
