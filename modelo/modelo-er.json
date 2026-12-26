@@ -161,6 +161,25 @@
       "foranea": [],
       "x": 110,
       "y": 900
+    },
+    {
+      "id": "mensaje",
+      "nombre": "MENSAJE",
+      "atributos": [
+        "ID MENSAJE",
+        "ID JUGADOR",
+        "FECHA",
+        "TEXTO",
+        "LEÍDO"
+      ],
+      "clave": [
+        "ID MENSAJE"
+      ],
+      "foranea": [
+        "ID JUGADOR"
+      ],
+      "x": 160,
+      "y": 110
     }
   ],
   "correspondencias": [
@@ -648,6 +667,35 @@
           "entidad": "entreno",
           "cardinalidad": "N",
           "obligatoria": true
+        }
+      ]
+    },
+    {
+      "id": "envia",
+      "nombre": "ENVÍA",
+      "atributos": [],
+      "clave": [],
+      "foranea": [],
+      "x": 330,
+      "y": 110,
+      "conexiones": [
+        {
+          "entidad": "jugador",
+          "cardinalidad": "1",
+          "obligatoria": false,
+          "ruta": {
+            "pr": "r",
+            "pe": "l"
+          }
+        },
+        {
+          "entidad": "mensaje",
+          "cardinalidad": "N",
+          "obligatoria": true,
+          "ruta": {
+            "pr": "l",
+            "pe": "r"
+          }
         }
       ]
     }

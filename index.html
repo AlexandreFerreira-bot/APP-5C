@@ -85,6 +85,69 @@
   .acceso h2{position:relative;font:800 italic 38px/1 var(--cond);text-transform:uppercase;margin:0 0 10px}
   .acceso p{position:relative;margin:0 0 22px}
   .acceso .btn{position:relative;background:#fff;color:var(--rojo);font-size:20px;padding:10px 28px}
+  /* ---------- Zona del jugador: app de móvil ---------- */
+  .zona{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:28px;align-items:start}
+  .zver select{display:block;margin-top:4px;font-size:16px;min-height:44px;width:100%}
+  .zver label{font:600 16px var(--cond);color:var(--tinta)}
+  .movil{--y:#D0112B;background:#F2F1F3;border-radius:34px;border:10px solid #18191D;height:min(820px,calc(100vh - 190px));min-height:560px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.18);position:sticky;top:60px}
+  .mtop{display:flex;align-items:center;gap:8px;background:#fff;padding:12px 14px;border-bottom:1px solid var(--linea)}
+  .mtop svg circle{fill:var(--rojo)} .mtop svg polygon{fill:#fff} .mtop svg g{stroke:#fff}
+  .mtop b{display:block;font:800 16px/1 var(--cond);letter-spacing:.3px} .mtop small{font:600 10px var(--texto);color:var(--gris);letter-spacing:1px}
+  .mtemp{margin-left:auto;background:var(--rojo-claro);color:var(--rojo);font:700 12px var(--cond);padding:3px 8px;border-radius:10px}
+  .mcat{font-size:13px;color:var(--gris)}
+  .mcuerpo{flex:1;overflow-y:auto;padding:16px 14px 20px}
+  .mnav{display:flex;background:#18191D;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  .mnav button{flex:1;background:none;border:0;color:#B9BAC0;display:flex;flex-direction:column;align-items:center;gap:2px;font:600 11px var(--texto);padding:6px 0;min-height:52px;cursor:pointer}
+  .mnav button.on{color:#fff} .mnav button.on svg{color:var(--rojo);stroke:#ff4d62}
+  .mhola{display:flex;gap:12px;align-items:center;margin-bottom:14px} .mhola small{font:700 11px var(--texto);letter-spacing:1px;color:var(--gris)}
+  .mhola h2{font:800 30px/1.05 var(--cond);margin:4px 0} .mhola p{margin:0;color:var(--gris);font-size:14px}
+  .mavatar{flex:none;width:64px;height:64px;border-radius:50%;background:var(--rojo);color:#fff;display:grid;place-items:center;font:800 28px var(--cond);border:3px solid #fff;box-shadow:0 0 0 2px var(--rojo)}
+  .mcarga{position:relative;overflow:hidden;background:#18191D;color:#fff;border-radius:16px;padding:16px;display:flex;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .mcarga::before{content:"";position:absolute;right:30%;top:-40px;width:60px;height:200px;background:var(--rojo);opacity:.35;transform:rotate(25deg)}
+  .mcarga>*{position:relative} .mcarga small{font:700 11px var(--texto);letter-spacing:1.2px;color:#ff6b7d} .mcarga h3{font:700 22px var(--cond);margin:6px 0 4px} .mcarga p{margin:0;font-size:13px;opacity:.8}
+  .mua b{display:block;font:800 40px/1 var(--cond);color:#ff4d62} .mua span{font-size:13px;opacity:.8}
+  .mtiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .mtiles button{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:4px;cursor:pointer;font:inherit;color:var(--tinta);min-height:110px}
+  .mtiles b{font:700 18px var(--cond)} .mtiles small{color:var(--gris);font-size:13px}
+  .mic{width:34px;height:34px;border-radius:9px;background:var(--rojo);color:#fff;display:grid;place-items:center;margin-bottom:4px}
+  .mcard{background:#fff;border:1px solid var(--linea);border-radius:14px;padding:14px;margin-bottom:12px}
+  .mcard h3{font:700 20px/1.1 var(--cond);margin:0 0 10px} .mcard small{color:var(--gris)}
+  .mhead{display:flex;justify-content:space-between;align-items:center;gap:8px} .mhead h3{margin:0}
+  .mchip{background:#EFEDEE;border:0;border-radius:10px;padding:6px 10px;font:600 13px var(--texto);cursor:pointer;min-height:34px}
+  .zbars{display:grid;gap:4px;align-items:end;height:150px;margin-top:12px}
+  .zb{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px}
+  .zb i{display:block;width:70%;max-width:26px;background:#18191D;border-radius:4px 4px 0 0;border-bottom:3px solid var(--rojo)} .zb i.cero{background:transparent}
+  .zv{font:700 12px var(--cond)} .zf{font-size:10.5px;color:var(--gris);white-space:nowrap;min-height:14px}
+  .mnota{font-size:12.5px;color:var(--gris);margin:8px 0 0}
+  .mvs{display:flex;justify-content:center;align-items:center;gap:14px;margin:10px 0}
+  .mesc{width:56px;height:56px;border-radius:14px;background:var(--rojo);color:#fff;display:grid;place-items:center;font:800 22px var(--cond)} .mesc.r{background:#E7E5E6;color:var(--gris)}
+  .mcentro{text-align:center;color:var(--gris);font-size:14px;margin:6px 0 0} .mcentro b{color:var(--tinta);font-size:16px}
+  .mfila{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--linea)} .mfila:first-of-type{border-top:0}
+  .mfila small{display:block;font-size:13px}
+  .mres{font:700 15px var(--cond);background:#EFEDEE;border-radius:8px;padding:3px 9px;white-space:nowrap} .mres.v{background:#E3F3EA;color:var(--ok)} .mres.d{background:var(--rojo-claro);color:var(--rojo)} .mres.pend{font:600 12px var(--texto)}
+  .mtit{font:800 30px/1 var(--cond);margin:2px 0 4px} .msub{color:var(--gris);margin:0 0 14px;font-size:14px}
+  .mk{font:700 11px var(--texto)!important;letter-spacing:1px}
+  .mstats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+  .mstats>div{background:#F5F4F5;border-radius:10px;padding:10px} .mstats .mcard{margin:0;background:#fff}
+  .mstats small{display:block;font-size:13px} .mstats b{font:800 28px var(--cond)}
+  .mtarj{display:flex;gap:8px;margin:6px 0 10px} .mtarj span{display:flex;align-items:center;gap:6px;border:1px solid var(--linea);border-radius:10px;padding:6px 10px;font-size:14px}
+  .mtarj i{width:10px;height:14px;border-radius:2px} .am{background:#F2C200} .ro{background:var(--bad)}
+  .mmin small{display:block}.mmin b{font:800 38px var(--cond)} .mprog{height:10px;background:#E7E5E6;border-radius:5px;overflow:hidden;margin:8px 0} .mprog i{display:block;height:100%;background:var(--rojo)}
+  .mseg{display:inline-flex;background:#E7E5E6;border-radius:12px;padding:3px;margin-bottom:10px} .mseg button{border:0;background:none;padding:8px 16px;border-radius:10px;font:600 14px var(--texto);cursor:pointer;min-height:38px} .mseg button.on{background:#18191D;color:#fff}
+  .maviso{background:#FFF6DB;border-left:4px solid #E5B300;padding:10px 12px;border-radius:6px;font-size:13.5px;margin:0 0 12px}
+  .mtab th{font:700 11px var(--texto);letter-spacing:.8px;text-transform:uppercase;border-bottom:1px solid var(--linea);padding:6px 4px} .mtab td{padding:7px 4px;font-size:14px}
+  .mlab{display:block;font-weight:600;margin-bottom:6px}
+  .mcard textarea,.mcard select,.mcard input{width:100%;font-size:16px;padding:10px;border-radius:10px;min-height:44px}
+  .mbtn{width:100%;min-height:48px;border:0;border-radius:12px;background:var(--rojo);color:#fff;font:700 17px var(--cond);letter-spacing:.3px;cursor:pointer;margin-top:6px} .mbtn.sec{background:#E7E5E6;color:var(--tinta)}
+  .mmsg{border-top:1px solid var(--linea);padding:8px 0} .mmsg p{margin:4px 0 0}
+  .mper{display:flex;gap:12px;align-items:center} .mper b{font:700 20px var(--cond)} .mper small{display:block}
+  .mesc5{display:flex;gap:6px;flex-wrap:wrap} .mesc5 button{flex:1;min-width:38px;min-height:44px;border:1.5px solid var(--linea);background:#fff;border-radius:10px;font:700 18px var(--cond);cursor:pointer} .mesc5 button.on{background:var(--rojo);border-color:var(--rojo);color:#fff}
+  .mext{display:flex;justify-content:space-between;font-size:12px;color:var(--gris);margin-top:6px}
+  .mpie{text-align:center;font-size:11px;color:var(--gris);margin:14px 0 0}
+  .msgc{display:flex;justify-content:space-between;gap:12px;align-items:start;padding:12px 0;border-top:1px solid var(--linea)} .msgc p{margin:6px 0 0} .msgc.nuevo{background:#FFF9F9}
+  @media(max-width:900px){.zona{grid-template-columns:1fr;gap:0}.zver{order:-1;padding:0 0 8px}.zver p{display:none}.zver label{display:flex;align-items:center;gap:8px;font-size:14px}.zver select{margin:0;flex:1}
+    body.enzona>header,body.enzona>#tabs{display:none} body.enzona main{padding:8px 0 0}
+    body.enzona .zver{padding:0 12px 8px}.movil{border:0;border-radius:0;box-shadow:none;height:calc(100dvh - 60px);min-height:0;position:static}}
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -193,6 +256,8 @@ async function cargar(){
   const res = await Promise.all(TABLAS.map(t => sb.from(t).select("*")));
   res.forEach((r, i) => { if (r.error) { toast("Error al leer " + TABLAS[i]); console.error(r.error); } D[TABLAS[i]] = r.data || []; });
   D.jugador.sort((a,b) => (a.dorsal ?? 99) - (b.dorsal ?? 99));
+  // Mensajes de los jugadores: privados, solo con sesión iniciada
+  D.mensaje = user ? ((await sb.from("mensaje").select("*")).data || []) : [];
   // Une cada dato con su sesión a través de CONLLEVA (vista: jugador + partido/entreno + valores + _id)
   for (const k of ["wpre","rpe","fisicos"]) { const T = TABLA_DATO[k];
     const unir = (con, col) => D[con].map(c => { const e = D[T.ent].find(x => x.id === c[T.fk]); return e ? { ...e, [col]: c[col], _id: e.id } : null; }).filter(Boolean);
@@ -234,7 +299,7 @@ document.addEventListener("click", ev => {
 const candado = () => puedeEditar() ? "" : `<p class="muted">🔒 Inicia sesión (botón <b>Entrar</b>) para guardar cambios.</p>`;
 
 /* ---------- Pestañas ---------- */
-const TABS = [["planificar","Planificar"],["liga","Liga y clasificación"],["sesiones","Partidos y entrenos"],["diario","Wellness diario"],["wpre","Wellness pre"],["rpe","RPE"],["fisicos","Datos físicos"],["stats","Goles y tarjetas"],["jugadores","Jugadores"],["modelo","Modelo E-R"]];
+const TABS = [["planificar","Planificar"],["zona","Zona jugador"],["mensajes","Mensajes"],["liga","Liga y clasificación"],["sesiones","Partidos y entrenos"],["diario","Wellness diario"],["wpre","Wellness pre"],["rpe","RPE"],["fisicos","Datos físicos"],["stats","Goles y tarjetas"],["jugadores","Jugadores"],["modelo","Modelo E-R"]];
 function pintarTabs(){
   $("#tabs").innerHTML = TABS.map(([k,t]) => `<button class="${k===tab?"on":""}" onclick="irA('${k}')">${t}</button>`).join("");
 }
@@ -246,7 +311,8 @@ function render(){
   if (!sb) return;
   if (chart) { chart.destroy(); chart = null; }
   pintarTabs();
-  ({planificar:vPlanificar, liga:vLiga, sesiones:vSesiones, wpre:()=>vSeccion('wpre'), rpe:()=>vSeccion('rpe'), fisicos:()=>vSeccion('fisicos'), stats:()=>vSeccion('stats'), diario:vDiario, jugadores:vJugadores, modelo:vModelo})[tab]();
+  document.body.classList.toggle("enzona", tab === "zona");
+  ({planificar:vPlanificar, liga:vLiga, sesiones:vSesiones, wpre:()=>vSeccion('wpre'), rpe:()=>vSeccion('rpe'), fisicos:()=>vSeccion('fisicos'), stats:()=>vSeccion('stats'), diario:vDiario, jugadores:vJugadores, modelo:vModelo, zona:vZona, mensajes:vMensajes})[tab]();
 }
 
 /* ---------- Utilidades de sesiones ---------- */
@@ -944,6 +1010,211 @@ function nuevoJugador(){
   if (!$("#jN").value.trim() || !$("#jA").value.trim()) return toast("Nombre y apellidos son obligatorios");
   guardar(sb.from("jugador").insert({ nombre:$("#jN").value.trim(), apellidos:$("#jA").value.trim(), dorsal:num("#jD"), posicion:$("#jP").value, edad:num("#jE") }), "Jugador añadido");
 }
+
+/* =====================================================================
+   ZONA DEL JUGADOR — la app vista desde el móvil de cada jugador
+   (de momento la usa solo el entrenador: elige a quién ver arriba)
+   ===================================================================== */
+const ZJ = { jid: null, tab: "inicio", dias: 7, form: null };
+const pad2 = n => String(n).padStart(2, "0");
+const diaL = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const hoyL = () => diaL(new Date());
+const masDias = (f, n) => { const d = new Date(f + "T12:00"); d.setDate(d.getDate() + n); return diaL(d); };
+const fLarga = f => new Date(f + "T12:00").toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
+const fCorta = f => new Date(f + "T12:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" }).replace(".", "");
+const siglas = t => (t || "?").replace(/\b(FS|F\.S\.|CD|SD|CF|UD|AD|SDR|ED)\b/gi, "").trim().split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase() || "R";
+const ZTABS = [["inicio", "Inicio", "M4 11l8-7 8 7v9h-5v-6H9v6H4z"], ["temporada", "Temporada", "M4 5h16v15H4zM4 9h16M9 3v4M15 3v4"],
+  ["progreso", "Progreso", "M4 20V10M10 20V4M16 20v-7M22 20H2"], ["mensajes", "Mensajes", "M3 5h18v12H8l-5 4z"], ["perfil", "Perfil", "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6"]];
+const icono = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg>`;
+
+// Sesiones en las que participó el jugador (para su RPE)
+function sesionesJ(jid){
+  const p = D.juega.filter(g => g.jugador_id === jid).map(g => { const x = D.partido.find(q => q.id === g.partido_id); return x && { tipo: "p", id: x.id, fecha: x.fecha, txt: `Partido vs ${x.rival}`, rpe: g.esfuerzo_percibido, min: g.minutos }; });
+  const e = D.entrena.filter(g => g.jugador_id === jid).map(g => { const x = D.entrenamiento.find(q => q.id === g.entrenamiento_id); return x && { tipo: "e", id: x.id, fecha: x.fecha, txt: "Entrenamiento" + (x.objetivo ? " · " + x.objetivo : ""), rpe: g.esfuerzo_percibido, min: g.minutos }; });
+  return [...p, ...e].filter(s => s && s.fecha <= hoyL()).sort((a, b) => b.fecha.localeCompare(a.fecha));
+}
+// Ventana de N días: termina hoy, o en el último registro si en esos días no hay nada
+function ventana(jid, n){
+  const cs = cargas(jid), hoy = hoyL();
+  let fin = hoy, nota = "";
+  if (!cs.some(c => c.fecha > masDias(hoy, -n) && c.fecha <= hoy) && cs.length) { fin = cs[cs.length - 1].fecha; nota = `Sin registros en los últimos ${n} días: se muestran los ${n} días hasta el ${fCorta(fin)}.`; }
+  const dias = Array.from({ length: n }, (_, i) => masDias(fin, i - n + 1));
+  const porDia = dias.map(f => ({ f, ua: cs.filter(c => c.fecha === f).reduce((a, c) => a + c.ua, 0) }));
+  const enV = sesionesJ(jid).filter(s => s.fecha >= dias[0] && s.fecha <= fin && s.rpe != null);
+  return { porDia, total: porDia.reduce((a, d) => a + d.ua, 0), nota, rpeMed: enV.length ? (enV.reduce((a, s) => a + s.rpe, 0) / enV.length) : null, ses: enV.length };
+}
+function barrasDia(porDia, etiquetas = true){
+  const max = Math.max(...porDia.map(d => d.ua), 1), n = porDia.length;
+  return `<div class="zbars" style="grid-template-columns:repeat(${n},1fr)">${porDia.map(d => `<div class="zb">
+    ${n <= 7 ? `<span class="zv">${d.ua}</span>` : ""}<i style="height:${Math.max(d.ua / max * 100, 2)}%" class="${d.ua ? "" : "cero"}"></i>
+    ${etiquetas && (n <= 7 || porDia.indexOf(d) % 7 === 6) ? `<span class="zf">${fCorta(d.f)}</span>` : `<span class="zf"></span>`}</div>`).join("")}</div>`;
+}
+const proximo = () => [...D.partido].filter(p => p.fecha >= hoyL() && p.goles_a_favor == null).sort((a, b) => a.fecha.localeCompare(b.fecha))[0];
+
+function vZona(){
+  if (!D.jugador.length) { $("#app").innerHTML = `<div class="card"><p class="muted">Añade jugadores primero.</p></div>`; return; }
+  if (!D.jugador.some(j => j.id === ZJ.jid)) ZJ.jid = D.jugador[0].id;
+  const j = D.jugador.find(x => x.id === ZJ.jid);
+  const cuerpo = ZJ.form ? zForm(j) : ({ inicio: zInicio, temporada: zTemporada, progreso: zProgreso, mensajes: zMensajes, perfil: zPerfil })[ZJ.tab](j);
+  $("#app").innerHTML = `<div class="zona">
+    <div class="zver"><label>Ver la app como<select onchange="ZJ.jid=+this.value;ZJ.form=null;render()">
+      ${D.jugador.map(x => `<option value="${x.id}" ${x.id === ZJ.jid ? "selected" : ""}>${x.dorsal ?? ""} · ${esc(nombre(x))}</option>`).join("")}</select></label>
+      <p class="muted">Así lo vería cada jugador en su móvil. De momento solo la usa el entrenador.</p></div>
+    <div class="movil">
+      <div class="mtop"><svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#fff"/><polygon points="24,15 32,21 29,31 19,31 16,21" fill="#23252B"/><g stroke="#23252B" stroke-width="2"><line x1="24" y1="15" x2="24" y2="4"/><line x1="32" y1="21" x2="43" y2="17"/><line x1="29" y1="31" x2="36" y2="41"/><line x1="19" y1="31" x2="12" y2="41"/><line x1="16" y1="21" x2="5" y2="17"/></g></svg>
+        <div><b>QUINTO DATO</b><small>5 CORUÑA F.S.</small></div><span class="mtemp">26/27</span><span class="mcat">Infantil A</span></div>
+      <div class="mcuerpo">${cuerpo}<p class="mpie">QUINTO DATO · Acceso privado</p></div>
+      <nav class="mnav">${ZTABS.map(([k, t, d]) => `<button class="${!ZJ.form && ZJ.tab === k ? "on" : ""}" onclick="ZJ.tab='${k}';ZJ.form=null;render();document.querySelector('.mcuerpo').scrollTop=0">${icono(d)}<span>${t}</span></button>`).join("")}</nav>
+    </div></div>`;
+}
+
+function zInicio(j){
+  const v = ventana(j.id, 7), hoy = hoyL();
+  const wHoy = D.wellness_diario.some(w => w.jugador_id === j.id && w.fecha === hoy);
+  const ult = sesionesJ(j.id)[0], p = proximo();
+  const ultC = [...cargas(j.id)].pop(), ultS = sesionesJ(j.id).find(s => s.rpe != null);
+  return `<div class="mhola"><div><small>INFANTIL A · TEMPORADA 26/27</small><h2>¡Hola, ${esc(j.nombre)}!</h2><p>${fLarga(hoy)} · Tu seguimiento deportivo</p></div>
+      <span class="mavatar">${esc(j.dorsal ?? siglas(nombre(j)))}</span></div>
+    <div class="mcarga"><div><small>TU CARGA DE 7 DÍAS</small><h3>Semana de trabajo</h3><p>Carga interna acumulada · sRPE</p></div><div class="mua"><b>${v.total}</b><span>UA</span></div></div>
+    <div class="mtiles">
+      <button onclick="ZJ.form='wellness';render()"><span class="mic">${icono("M12 21s-8-5-8-11a4 4 0 0 1 8-2 4 4 0 0 1 8 2c0 6-8 11-8 11z")}</span><b>Wellness</b><small>${wHoy ? "Completado hoy" : "Pendiente hoy"}</small></button>
+      <button onclick="ZJ.form='rpe';render()"><span class="mic">${icono("M13 2L4 14h7l-1 8 9-12h-7z")}</span><b>RPE</b><small>${ult ? (ult.rpe != null ? "Registrado · " + fCorta(ult.fecha) : "Pendiente · " + fCorta(ult.fecha)) : "Sin sesiones"}</small></button>
+      <button onclick="ZJ.tab='progreso';render()"><span class="mic">${icono("M4 20V10M10 20V4M16 20v-7")}</span><b>Mi progreso</b><small>Carga y wellness</small></button>
+      <button onclick="ZJ.tab='mensajes';render()"><span class="mic">${icono("M3 5h18v12H8l-5 4z")}</span><b>Enviar mensaje</b><small>Solo para el técnico</small></button>
+    </div>
+    <div class="mcard"><div class="mhead"><h3>Carga de los últimos 7 días</h3><button class="mchip" onclick="ZJ.tab='progreso';render()">Ver progreso</button></div>
+      ${barrasDia(v.porDia)}${v.nota ? `<p class="mnota">${v.nota}</p>` : ""}</div>
+    ${p ? `<div class="mcard"><div class="mhead"><h3>Próximo partido</h3><button class="mchip" onclick="ZJ.tab='temporada';render()">Calendario</button></div>
+      <div class="mvs"><span class="mesc">5C</span><b>vs</b><span class="mesc r">${esc(siglas(p.rival))}</span></div>
+      <p class="mcentro"><b>5 Coruña FS · ${esc(p.rival)}</b><br>${fLarga(p.fecha)}${p.hora ? " · " + p.hora.slice(0, 5) : ""} · ${esc(p.condicion || "Por confirmar")}${p.jornada ? " · Jornada " + p.jornada : ""}</p></div>` : ""}
+    <div class="mcard"><h3>Mi último registro</h3>${ultS ? `<div class="mfila"><div><b>${esc(ultS.txt)}</b><small>${fCorta(ultS.fecha)}${ultS.min != null ? " · " + ultS.min + " min" : ""} · RPE ${ultS.rpe}</small></div>
+      <b>${ultS.min != null ? ultS.rpe * ultS.min + " UA" : ""}</b></div>` : `<p class="muted">Todavía no hay registros.</p>`}</div>`;
+}
+
+function zTemporada(j){
+  const g = D.juega.filter(x => x.jugador_id === j.id);
+  const jug = g.filter(x => (x.minutos ?? 1) > 0), goles = g.reduce((a, x) => a + (x.goles || 0), 0);
+  const min = g.reduce((a, x) => a + (x.minutos || 0), 0), ta = g.reduce((a, x) => a + (x.tarjetas_amarillas || 0), 0), tr = g.reduce((a, x) => a + (x.tarjetas_rojas || 0), 0);
+  const entPas = D.entrenamiento.filter(e => e.fecha <= hoyL()), asis = D.entrena.filter(x => x.jugador_id === j.id && entPas.some(e => e.id === x.entrenamiento_id)).length;
+  const pct = entPas.length ? Math.round(asis / entPas.length * 100) : 0;
+  const maxMin = D.partido.filter(p => p.goles_a_favor != null).length * 40 || 1;
+  const parts = [...D.partido].sort((a, b) => b.fecha.localeCompare(a.fecha));
+  return `<h2 class="mtit">Mi temporada</h2><p class="msub">Participación, asistencia y calendario.</p>
+    <div class="mcard"><small class="mk">TEMPORADA 2026/27</small><h3>Estadísticas acumuladas</h3>
+      <div class="mstats">${[["Convocatorias", g.length], ["Partidos jugados", jug.length], ["Goles", goles], ["Goles/partido", jug.length ? (goles / jug.length).toFixed(1) : "0"]].map(([t, v]) => `<div><small>${t}</small><b>${v}</b></div>`).join("")}</div>
+      <div class="mtarj"><span><i class="am"></i>Amarillas <b>${ta}</b></span><span><i class="ro"></i>Rojas <b>${tr}</b></span></div>
+      <div class="mmin"><div><small class="mk">MINUTOS ACUMULADOS</small><b>${min}</b> min</div><div class="mprog"><i style="width:${Math.min(min / maxMin * 100, 100)}%"></i></div>
+      <p class="muted">Sobre ${maxMin} minutos posibles (40 por partido jugado por el equipo).</p></div></div>
+    <div class="mcard"><h3>Asistencia a entrenos</h3><div class="mstats"><div><small>Asistencia</small><b>${pct}%</b></div><div><small>Presente</small><b>${asis}/${entPas.length}</b></div></div>
+      <div class="mprog"><i style="width:${pct}%"></i></div></div>
+    <div class="mcard"><h3>Partidos de la categoría</h3>${parts.map(p => `<div class="mfila"><div><b>${esc(p.rival)}</b><small>${fCorta(p.fecha)}${p.hora ? " · " + p.hora.slice(0, 5) : ""} · ${esc(p.condicion || "")} · J${p.jornada ?? "?"}</small></div>
+      ${p.goles_a_favor != null ? `<span class="mres ${p.goles_a_favor > p.goles_en_contra ? "v" : p.goles_a_favor < p.goles_en_contra ? "d" : ""}">${p.goles_a_favor} - ${p.goles_en_contra}</span>` : `<span class="mres pend">Pendiente</span>`}</div>`).join("")}</div>`;
+}
+
+function zProgreso(j){
+  const v = ventana(j.id, ZJ.dias);
+  const wd = D.wellness_diario.filter(w => w.jugador_id === j.id).sort((a, b) => b.fecha.localeCompare(a.fecha));
+  const ses = sesionesJ(j.id).filter(s => s.rpe != null).slice(0, 10);
+  const wl = wd.slice(0, 7).reverse();
+  return `<h2 class="mtit">Mi progreso</h2><p class="msub">Tu carga y cómo te encuentras.</p>
+    <div class="mseg">${[7, 28].map(n => `<button class="${ZJ.dias === n ? "on" : ""}" onclick="ZJ.dias=${n};render()">${n} días</button>`).join("")}</div>
+    <div class="mstats">${[["Carga acumulada", v.total + " UA"], ["RPE medio", v.rpeMed != null ? v.rpeMed.toFixed(1) : "–"], ["Último wellness", wd[0] ? bienDia(wd[0]) + "%" : "–"], ["Sesiones con RPE", v.ses]].map(([t, x]) => `<div class="mcard"><small>${t}</small><b>${x}</b></div>`).join("")}</div>
+    <div class="mcard"><h3>Carga interna (UA)</h3>${barrasDia(v.porDia)}${v.nota ? `<p class="mnota">${v.nota}</p>` : ""}</div>
+    <div class="mcard"><h3>Wellness · últimos registros</h3>${wl.length ? barrasDia(wl.map(w => ({ f: w.fecha, ua: bienDia(w) }))) + `<p class="muted">Bienestar de 0 a 100 (100 = perfecto).</p>` : `<p class="muted">No hay registros.</p>`}</div>
+    <p class="maviso">Indicadores descriptivos de seguimiento. No son diagnósticos ni predicciones de lesión.</p>
+    <div class="mcard"><h3>Historial wellness</h3><div class="scroll"><table class="mtab"><tr><th>Fecha</th><th>Sueño</th><th>Fatiga</th><th>Dolor</th><th>Estrés</th><th>Ánimo</th></tr>
+      ${wd.slice(0, 10).map(w => `<tr><td>${fCorta(w.fecha)}</td><td>${w.calidad_sueno}/5</td><td>${w.fatiga}/5</td><td>${w.dolor_muscular}/5</td><td>${w.estres}/5</td><td>${w.estado_animo}/5</td></tr>`).join("") || `<tr><td colspan="6" class="muted">Sin registros</td></tr>`}</table></div></div>
+    <div class="mcard"><h3>Historial RPE</h3><div class="scroll"><table class="mtab"><tr><th>Fecha</th><th>Sesión</th><th>Min</th><th>RPE</th><th>UA</th></tr>
+      ${ses.map(s => `<tr><td>${fCorta(s.fecha)}</td><td>${s.tipo === "p" ? "Partido" : "Entreno"}</td><td>${s.min ?? "–"}</td><td>${s.rpe}</td><td>${s.min != null ? s.rpe * s.min : "–"}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">Sin registros</td></tr>`}</table></div></div>`;
+}
+
+function zMensajes(j){
+  const ms = (D.mensaje || []).filter(m => m.jugador_id === j.id).sort((a, b) => b.fecha.localeCompare(a.fecha));
+  return `<h2 class="mtit">Mensajes</h2><p class="msub">Escribe al cuerpo técnico.</p>
+    <div class="mcard"><h3>Enviar mensaje</h3><label class="mlab" for="zmsg">Tu mensaje</label>
+      <textarea id="zmsg" rows="4" maxlength="1000" placeholder="Por ejemplo: me hice daño en el partido o no puedo entrenar hoy."></textarea>
+      <p class="muted">Es voluntario y solo lo ve el cuerpo técnico. Si es urgente, avisa directamente al entrenador.</p>
+      <button class="mbtn" onclick="enviarMensaje()">Enviar mensaje</button></div>
+    <div class="mcard"><h3>Mis mensajes</h3>${ms.map(m => `<div class="mmsg"><small>${new Date(m.fecha).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · ${m.leido ? "Leído por el técnico" : "Enviado"}</small><p>${esc(m.texto)}</p></div>`).join("") || `<p class="muted mcentro">Todavía no hay mensajes.</p>`}</div>`;
+}
+
+function zPerfil(j){
+  return `<h2 class="mtit">Perfil</h2>
+    <div class="mcard"><h3>Datos deportivos</h3><div class="mper"><span class="mavatar g">${esc(j.dorsal ?? "?")}</span>
+      <div><b>${esc(nombre(j))}</b><small>Infantil A · Dorsal ${esc(j.dorsal ?? "—")} · ${esc(j.posicion || "Sin posición")}${j.edad ? " · " + j.edad + " años" : ""}</small></div></div></div>
+    <div class="mcard"><h3>Instalar en el móvil</h3><p class="muted">En Android, abre la app en Chrome y pulsa «Instalar aplicación» o «Añadir a pantalla de inicio». En iPhone, ábrela en Safari, pulsa Compartir y «Añadir a pantalla de inicio».</p></div>
+    <div class="mcard"><h3>Estado de la aplicación</h3><p class="maviso">Acceso restringido. Los datos son del 5 Coruña FS y solo los ve el cuerpo técnico. No introduzcas diagnósticos ni documentación médica.</p>
+      <button class="mbtn sec" onclick="irA('planificar')">Volver a la vista del entrenador</button></div>`;
+}
+
+// Formularios rápidos del jugador
+const WCAMPOS = [["calidad_sueno", "Sueño", "Muy malo", "Muy bueno"], ["fatiga", "Fatiga", "Muy cansado", "Fresco"], ["dolor_muscular", "Dolor muscular", "Mucho", "Nada"], ["estres", "Estrés", "Mucho", "Nada"], ["estado_animo", "Ánimo", "Muy bajo", "Muy bueno"]];
+const escala = (k, a, b, v) => `<div class="mesc5">${Array.from({ length: b - a + 1 }, (_, i) => a + i).map(n => `<button type="button" data-k="${k}" data-v="${n}" class="${v === n ? "on" : ""}" onclick="this.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===this))">${n}</button>`).join("")}</div>`;
+function zForm(j){
+  if (ZJ.form === "wellness") {
+    const w = D.wellness_diario.find(x => x.jugador_id === j.id && x.fecha === hoyL()) || {};
+    return `<h2 class="mtit">Wellness de hoy</h2><p class="msub">${fLarga(hoyL())}. Del 1 al 5, siempre 5 = mejor.</p>
+      ${WCAMPOS.map(([k, t, lo, hi]) => `<div class="mcard"><h3>${t}</h3>${escala(k, 1, 5, w[k])}<div class="mext"><span>1 · ${lo}</span><span>5 · ${hi}</span></div></div>`).join("")}
+      <button class="mbtn" onclick="guardarWellnessJ()">Guardar wellness</button> <button class="mbtn sec" onclick="ZJ.form=null;render()">Cancelar</button>`;
+  }
+  const ss = sesionesJ(j.id).slice(0, 12);
+  if (!ss.length) return `<div class="mcard"><p class="muted">No tienes sesiones registradas todavía.</p><button class="mbtn sec" onclick="ZJ.form=null;render()">Volver</button></div>`;
+  ZJ.ses ??= ss[0].tipo + ss[0].id; if (!ss.some(s => s.tipo + s.id === ZJ.ses)) ZJ.ses = ss[0].tipo + ss[0].id;
+  const s = ss.find(x => x.tipo + x.id === ZJ.ses);
+  return `<h2 class="mtit">RPE de la sesión</h2><p class="msub">¿Cuánto te costó? 1 muy suave · 10 máximo.</p>
+    <div class="mcard"><label class="mlab" for="zses">Sesión</label><select id="zses" onchange="ZJ.ses=this.value;render()">${ss.map(x => `<option value="${x.tipo + x.id}" ${x.tipo + x.id === ZJ.ses ? "selected" : ""}>${fCorta(x.fecha)} · ${esc(x.txt)}${x.rpe != null ? " (RPE " + x.rpe + ")" : ""}</option>`).join("")}</select></div>
+    <div class="mcard"><h3>Esfuerzo percibido</h3>${escala("rpe", 1, 10, s.rpe)}</div>
+    <div class="mcard"><label class="mlab" for="zmin">Minutos ${s.tipo === "p" ? "jugados" : "de entreno"}</label><input id="zmin" type="number" min="0" max="200" inputmode="numeric" value="${s.min ?? ""}"></div>
+    <button class="mbtn" onclick="guardarRpeJ()">Guardar RPE</button> <button class="mbtn sec" onclick="ZJ.form=null;render()">Cancelar</button>`;
+}
+const elegido = k => { const b = document.querySelector(`.mesc5 button.on[data-k="${k}"]`); return b ? +b.dataset.v : null; };
+async function guardarWellnessJ(){
+  if (!puedeEditar()) return toast("Para guardar cambios, pulsa Entrar");
+  const fila = { jugador_id: ZJ.jid, fecha: hoyL() };
+  for (const [k, t] of WCAMPOS) { fila[k] = elegido(k); if (fila[k] == null) return toast("Falta: " + t); }
+  let r = await sb.from("wellness_diario").delete().eq("jugador_id", ZJ.jid).eq("fecha", fila.fecha);
+  if (!r.error) r = await sb.from("wellness_diario").insert(fila);
+  if (r.error) return toast("No se pudo guardar: " + r.error.message);
+  ZJ.form = null; toast("Wellness guardado"); await cargar(); render();
+}
+// Guarda un dato (RPE o datos físicos) como entidad propia + su fila de CONLLEVA
+async function guardarDatoJ(clave, tipo, sid, jid, d){
+  const T = TABLA_DATO[clave], col = colSesion(tipo), ya = D[tipo === "p" ? T.vp : T.ve].find(x => x.jugador_id === jid && x[col] === sid);
+  if (ya) return sb.from(T.ent).update(d).eq("id", ya._id);
+  const r = await sb.from(T.ent).insert({ jugador_id: jid, ...d }).select("id").single(); if (r.error) return r;
+  return sb.from(T[tipo]).insert({ [T.fk]: r.data.id, [col]: sid });
+}
+async function guardarRpeJ(){
+  if (!puedeEditar()) return toast("Para guardar cambios, pulsa Entrar");
+  const rpe = elegido("rpe"), min = $("#zmin").value === "" ? null : +$("#zmin").value;
+  if (rpe == null) return toast("Elige tu RPE");
+  if (min != null && (min < 0 || min > 200)) return toast("Minutos entre 0 y 200");
+  const tipo = ZJ.ses[0], sid = +ZJ.ses.slice(1);
+  let r = await guardarDatoJ("rpe", tipo, sid, ZJ.jid, { esfuerzo_percibido: rpe });
+  if (!r.error && min != null) { const ant = D[tipo === "p" ? "datos_fisicos_partido" : "datos_fisicos_entreno"].find(x => x.jugador_id === ZJ.jid && x[colSesion(tipo)] === sid);
+    r = await guardarDatoJ("fisicos", tipo, sid, ZJ.jid, { minutos: min, sprints: ant?.sprints ?? null }); }
+  if (r.error) return toast("No se pudo guardar: " + r.error.message);
+  ZJ.form = null; toast("RPE guardado"); await cargar(); render();
+}
+async function enviarMensaje(){
+  if (!puedeEditar()) return toast("Para enviar, pulsa Entrar");
+  const t = $("#zmsg").value.trim(); if (!t) return toast("Escribe el mensaje");
+  const r = await sb.from("mensaje").insert({ jugador_id: ZJ.jid, texto: t });
+  if (r.error) return toast("No se pudo enviar: " + r.error.message);
+  toast("Mensaje enviado al técnico"); await cargar(); render();
+}
+
+/* ---------- Bandeja de mensajes del entrenador ---------- */
+function vMensajes(){
+  if (!user) { $("#app").innerHTML = `<div class="card"><p class="muted">🔒 Los mensajes de los jugadores solo se ven con sesión iniciada. Pulsa <b>Entrar</b>.</p></div>`; return; }
+  const ms = [...(D.mensaje || [])].sort((a, b) => b.fecha.localeCompare(a.fecha));
+  $("#app").innerHTML = `<div class="card"><h2>Mensajes de los jugadores <span class="muted">${ms.filter(m => !m.leido).length} sin leer</span></h2>
+    ${ms.map(m => { const j = D.jugador.find(x => x.id === m.jugador_id); return `<div class="msgc ${m.leido ? "" : "nuevo"}">
+      <div><span class="dor">${j?.dorsal ?? ""}</span><b>${esc(j ? nombre(j) : "?")}</b> <span class="muted">· ${new Date(m.fecha).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
+      <p>${esc(m.texto)}</p></div>
+      <div style="display:flex;gap:6px">${m.leido ? "" : `<button class="btn small" onclick="leerMensaje(${m.id})">Marcar leído</button>`}<button class="btn small ghost" onclick="borrar('mensaje',${m.id})">Borrar</button></div></div>`; }).join("") || `<p class="muted">Todavía no hay mensajes. Los jugadores escriben desde la «Zona jugador».</p>`}</div>`;
+}
+async function leerMensaje(id){ const r = await sb.from("mensaje").update({ leido: true }).eq("id", id); if (r.error) return toast(r.error.message); await cargar(); render(); }
 
 init();
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js");
