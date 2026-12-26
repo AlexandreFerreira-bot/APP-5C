@@ -1,0 +1,2 @@
+-- Para entrar en la app hay que identificarse: sin sesión no se lee nada
+-- (se quitan las políticas lectura_publica y los permisos de anon en todas las tablas y en la vista carga_ua)

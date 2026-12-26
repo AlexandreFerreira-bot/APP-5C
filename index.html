@@ -151,16 +151,41 @@
     body.enzona>header,body.enzona>#tabs{display:none} body.enzona main{padding:8px 0 0}
     body.enzona .zver{padding:0 12px 8px}.movil{border:0;border-radius:0;box-shadow:none;height:calc(100dvh - 60px);min-height:0;position:static}}
   /* Modo jugador: solo su app, a pantalla completa */
-  body.modojugador>header,body.modojugador>#tabs,body.modojugador .zver{display:none}
-  body.modojugador main{max-width:none;padding:0}
+  body.modojugador .zver,body.modojugador .zres{display:none}
   body.modojugador .zona{display:block}
-  body.modojugador .movil{max-width:480px;margin:0 auto;height:100dvh;min-height:0;border:0;border-radius:0;box-shadow:none;position:static}
-  @media(min-width:520px){body.modojugador{background:#18191D} body.modojugador .movil{margin:16px auto;height:calc(100dvh - 32px);border-radius:28px}}
+  body.modojugador .movil{max-width:440px;margin:0 auto;position:static}
   .mavatar.foto{object-fit:cover;padding:0}
   .mequipo{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;margin-bottom:12px;display:block}
   .avj{width:44px;height:44px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--rojo);color:#fff;font:800 18px var(--cond)}
   .subefoto{cursor:pointer;display:inline-block} .subefoto:hover .avj{outline:3px solid var(--rojo-claro)}
   .accesos td{vertical-align:middle}
+  /* Pantalla de entrada */
+  body.sinsesion>header,body.sinsesion>#tabs{display:none} body.sinsesion main{max-width:none;padding:0}
+  .login{min-height:100dvh;display:grid;place-items:center;padding:24px;background:linear-gradient(160deg,rgba(18,19,23,.88),rgba(208,17,43,.78)),url(img/pabellon.jpg) center/cover #18191D}
+  .login-c{width:min(380px,100%);background:#fff;border-radius:18px;padding:28px 24px;display:flex;flex-direction:column;gap:12px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+  .login-logo{width:96px;height:96px;margin:-76px auto 0;filter:drop-shadow(0 6px 14px rgba(0,0,0,.3))}
+  .login-c h2{font:800 38px/1 var(--cond);margin:4px 0 0;text-transform:uppercase} .login-c>p{margin:0 0 6px;color:var(--gris)}
+  .login-c label{display:flex;flex-direction:column;gap:4px;text-align:left;font-weight:600;font-size:14px}
+  .login-c input{font-size:16px;min-height:46px;padding:10px 12px;border-radius:10px}
+  .login-c .btn{min-height:48px;font-size:19px;border-radius:12px;margin-top:4px} .login-c small{color:var(--gris)}
+  /* Presentación */
+  .pr-hero{display:flex;gap:28px;align-items:center;flex-wrap:wrap;color:#fff;border-radius:16px;padding:40px 34px;margin-bottom:18px;
+    background:linear-gradient(100deg,rgba(18,19,23,.92),rgba(18,19,23,.6) 55%,rgba(208,17,43,.75)),url(img/pabellon.jpg) center 60%/cover}
+  .pr-logo{width:130px;height:130px;flex:none}
+  .pr-hero>div{flex:1;min-width:260px;max-width:640px} .pr-hero h2{font:800 54px/1 var(--cond);margin:0 0 10px;text-transform:uppercase}
+  .pr-hero p{font-size:18px;line-height:1.45;margin:0 0 18px} .pr-cta{font-size:19px;padding:12px 24px}
+  .pr-video{padding:0;overflow:hidden} .pr-video video{display:block;width:100%;max-height:70vh;background:#000}
+  .pr-novideo{display:flex;gap:16px;align-items:center;padding:22px} .pr-novideo img{width:64px;height:64px} .pr-novideo h3{font:700 24px var(--cond);margin:0}
+  .pr-pasos{list-style:none;counter-reset:p;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+  .pr-pasos li{counter-increment:p;background:var(--fondo);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:4px}
+  .pr-pasos li::before{content:counter(p);width:34px;height:34px;border-radius:50%;background:var(--rojo);color:#fff;display:grid;place-items:center;font:800 18px var(--cond);margin-bottom:4px}
+  .pr-pasos b{font:700 19px var(--cond)} .pr-pasos span{color:var(--gris);font-size:14.5px}
+  .pr-dos{display:grid;grid-template-columns:1fr 1fr;gap:18px} .pr-dos .card{margin:0 0 18px}
+  .pr-f{margin:0;padding:10px 0;border-top:1px solid var(--linea)} .pr-f b{display:block;font:700 18px var(--cond)}
+  .pr-tuyo{border:2px solid var(--rojo)} .pr-eres{display:inline-block;margin:0 0 6px;background:var(--rojo);color:#fff;font:700 13px var(--texto);padding:2px 10px;border-radius:10px}
+  .pr-gal{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))} .pr-gal figure{margin:0}
+  .pr-gal img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;display:block} .pr-gal figcaption{font-size:13px;color:var(--gris);margin-top:4px}
+  @media(max-width:800px){.pr-dos{grid-template-columns:1fr}.pr-hero{padding:26px 20px}.pr-hero h2{font-size:42px}.pr-logo{width:90px;height:90px}}
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -188,18 +213,6 @@
   <p class="muted">Apúntalos ahora: la contraseña no se vuelve a mostrar.</p>
   <p style="text-align:right;margin-bottom:0"><button class="btn" onclick="credDlg.close()">Hecho</button></p>
 </dialog>
-<dialog id="loginDlg">
-  <h3 style="margin-top:0">Entrar</h3>
-  <p class="muted">Jugadores: entra con el usuario y la contraseña que te dio el entrenador. Entrenador: con tu correo.</p>
-  <div class="row" style="flex-direction:column;align-items:stretch">
-    <label>Usuario o correo<input id="lgMail" type="text" autocapitalize="none" autocomplete="username"></label>
-    <label>Contraseña<input id="lgPass" type="password" autocomplete="current-password"></label>
-  </div>
-  <p style="display:flex;gap:8px;justify-content:flex-end;margin-bottom:0">
-    <button class="btn ghost" onclick="loginDlg.close()">Cancelar</button>
-    <button class="btn" onclick="doLogin()">Entrar</button>
-  </p>
-</dialog>
 
 <script>
 /* =====================================================================
@@ -222,7 +235,7 @@ const bienPre = w => w ? Math.round(((10 - w.cansancio) / 9 + (w.dolor_muscular 
 const bienDia = w => w ? Math.round(((w.fatiga + w.calidad_sueno + w.dolor_muscular + w.estres + w.estado_animo) - 5) / 20 * 100) : null;
 
 /* ---------- Estado ---------- */
-let sb = null, user = null, tab = "planificar", chart = null;
+let sb = null, user = null, tab = "presentacion", chart = null;
 const D = {}; // datos cargados
 // Tablas del modelo E-R (mismas que el JSON del Editor E-R en modelo/modelo-er.json)
 const TABLAS = ["jugador","equipo","partido","partido_liga","entrenamiento","tarea","juega","entrena","tiene","wellness_diario",
@@ -262,15 +275,20 @@ async function init(){
 }
 // Sin sesión no se ve ningún dato (son datos reales de menores)
 function vLogin(){
-  $("#tabs").innerHTML = "";
-  $("#app").innerHTML = `<div class="acceso">${PISTA_SVG}
-    <h2>Solo cuerpo técnico</h2>
-    <p>Los datos de los jugadores son privados. Entra con tu cuenta de entrenador para verlos.</p>
-    <button class="btn" onclick="loginDlg.showModal()">Entrar</button></div>`;
+  $("#app").innerHTML = `<div class="login">
+    <form class="login-c" onsubmit="event.preventDefault();doLogin()">
+      <img src="img/logo-disco.png" alt="Escudo del 5 Coruña FS" class="login-logo">
+      <h2>Quinto Dato</h2><p>5 Coruña Fútbol Sala · Infantil A</p>
+      <label>Usuario<input id="lgMail" autocapitalize="none" autocomplete="username" required placeholder="El que te dio el entrenador"></label>
+      <label>Contraseña<input id="lgPass" type="password" autocomplete="current-password" required></label>
+      <button class="btn">Entrar</button>
+      <small>Jugadores: entra con tu usuario. Entrenador: con tu correo.</small>
+    </form></div>`;
 }
 const PISTA_SVG = document.querySelector("header .pista").outerHTML;
 
 async function cargar(){
+  if (!user) { D.yo = null; return; }
   const res = await Promise.all(TABLAS.map(t => sb.from(t).select("*")));
   res.forEach((r, i) => { if (r.error) { toast("Error al leer " + TABLAS[i]); console.error(r.error); } D[TABLAS[i]] = r.data || []; });
   D.jugador.sort((a,b) => (a.dorsal ?? 99) - (b.dorsal ?? 99));
@@ -304,13 +322,13 @@ async function cargar(){
 function pintarUsuario(){
   $("#userBox").innerHTML = user
     ? `<span>${esc(D.yo?.usuario && D.yo.rol === "jugador" ? D.yo.usuario : user.email)}</span><button class="btn small ghost" onclick="sb.auth.signOut()">Salir</button>`
-    : `<button class="btn small acc" onclick="loginDlg.showModal()">Entrar</button>`;
+    : "";
 }
 async function doLogin(){
   const u = $("#lgMail").value.trim().toLowerCase();
   const { error } = await sb.auth.signInWithPassword({ email: u.includes("@") ? u : `${u}@${DOMINIO_JUG}`, password: $("#lgPass").value });
   if (error) return toast("Correo o contraseña incorrectos");
-  $("#lgPass").value = ""; loginDlg.close(); toast("Sesión iniciada");
+  toast("Sesión iniciada");
 }
 const DOMINIO_JUG = "jugadores.quintodato.example"; // los usuarios de jugador se guardan como usuario@este-dominio (no es un correo real)
 const esEntrenador = () => D.yo?.rol === "entrenador";
@@ -325,22 +343,29 @@ document.addEventListener("click", ev => {
 const candado = () => puedeEditar() ? "" : `<p class="muted">🔒 ${user ? "Solo el entrenador puede guardar cambios aquí." : "Inicia sesión (botón <b>Entrar</b>) para guardar cambios."}</p>`;
 
 /* ---------- Pestañas ---------- */
-const TABS = [["planificar","Planificar"],["zona","Zona jugador"],["mensajes","Mensajes"],["liga","Liga y clasificación"],["sesiones","Partidos y entrenos"],["diario","Wellness diario"],["wpre","Wellness pre"],["rpe","RPE"],["fisicos","Datos físicos"],["stats","Goles y tarjetas"],["jugadores","Jugadores"],["modelo","Modelo E-R"]];
+// Cada perfil ve solo sus apartados
+const TABS_ENT = [["presentacion","Presentación"],["planificar","Planificar"],["zona","Zona jugador"],["mensajes","Mensajes"],["liga","Liga y clasificación"],["sesiones","Partidos y entrenos"],["diario","Wellness diario"],["wpre","Wellness pre"],["rpe","RPE"],["fisicos","Datos físicos"],["stats","Goles y tarjetas"],["jugadores","Jugadores"]];
+const TABS_JUG = [["presentacion","Presentación"],["zona","Mi app"]];
+const TABS_ALL = TABS_ENT;
+const tabsPerfil = () => !user ? [] : esEntrenador() ? TABS_ENT : esJugador() ? TABS_JUG : [["presentacion","Presentación"]];
 function pintarTabs(){
-  $("#tabs").innerHTML = TABS.map(([k,t]) => `<button class="${k===tab?"on":""}" onclick="irA('${k}')">${t}</button>`).join("");
+  $("#tabs").innerHTML = tabsPerfil().map(([k,t]) => `<button class="${k===tab?"on":""}" onclick="irA('${k}')">${t}</button>`).join("");
 }
 function irA(k){ tab = k; if (location.hash !== "#" + k) history.replaceState(null, "", "#" + k); pintarTabs(); render(); }
 // Enlaces directos a cada pestaña: .../APP-5C/#liga, #jugadores, #stats…
-{ const h = location.hash.slice(1); if (TABS.some(([k]) => k === h)) tab = h; }
-addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h !== tab && TABS.some(([k]) => k === h)) irA(h); });
+{ const h = location.hash.slice(1); if (TABS_ALL.some(([k]) => k === h)) tab = h; }
+addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h !== tab && tabsPerfil().some(([k]) => k === h)) irA(h); });
 function render(){
   if (!sb) return;
   if (chart) { chart.destroy(); chart = null; }
-  if (esJugador()) { tab = "zona"; ZJ.jid = D.yo.jugador_id; }
+  document.body.classList.toggle("sinsesion", !user);
+  if (!user) { $("#tabs").innerHTML = ""; return vLogin(); }
+  if (!tabsPerfil().some(([k]) => k === tab)) tab = esJugador() ? "zona" : "presentacion";
+  if (esJugador()) ZJ.jid = D.yo.jugador_id;
   document.body.classList.toggle("modojugador", esJugador());
   pintarTabs();
   document.body.classList.toggle("enzona", tab === "zona");
-  ({planificar:vPlanificar, liga:vLiga, sesiones:vSesiones, wpre:()=>vSeccion('wpre'), rpe:()=>vSeccion('rpe'), fisicos:()=>vSeccion('fisicos'), stats:()=>vSeccion('stats'), diario:vDiario, jugadores:vJugadores, modelo:vModelo, zona:vZona, mensajes:vMensajes})[tab]();
+  ({planificar:vPlanificar, liga:vLiga, sesiones:vSesiones, wpre:()=>vSeccion('wpre'), rpe:()=>vSeccion('rpe'), fisicos:()=>vSeccion('fisicos'), stats:()=>vSeccion('stats'), diario:vDiario, jugadores:vJugadores, zona:vZona, mensajes:vMensajes, presentacion:vPresentacion})[tab]();
 }
 
 /* ---------- Utilidades de sesiones ---------- */
@@ -960,44 +985,6 @@ async function guardarDiario(){
 }
 
 /* =====================================================================
-   MODELO E-R — lee el JSON del Editor E-R guardado en GitHub (modelo/modelo-er.json)
-   y comprueba que cada tabla existe en Supabase
-   ===================================================================== */
-const EDITOR_ER = "https://claude.ai/artifact/FZrMKiUaCnzcHdhkwUMNUW";
-const REPO = "https://github.com/AlexandreFerreira-bot/APP-5C";
-async function vModelo(){
-  $("#app").innerHTML = `<p class="muted">Cargando el modelo…</p>`;
-  let m;
-  try { m = await (await fetch("modelo/modelo-er.json", { cache: "no-store" })).json(); }
-  catch (e) { $("#app").innerHTML = `<div class="banner">No se pudo leer <code>modelo/modelo-er.json</code>.</div>`; return; }
-  const tablaDe = n => n.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  const enBD = n => TABLAS.includes(tablaDe(n));
-  const attrs = o => o.atributos.map(a => {
-    const pk = (o.clave||[]).includes(a), fk = (o.foranea||[]).includes(a);
-    return `<li style="${fk?"color:var(--bad)":""}">${pk?`<u>${esc(a)}</u>`:esc(a)}</li>`; }).join("");
-  const nomE = id => m.entidades.find(e => e.id === id)?.nombre ?? "?";
-  $("#app").innerHTML = `
-  <div class="card"><h2>Modelo Entidad-Correspondencia</h2>
-    <p class="muted" style="margin-top:0">Este modelo está hecho con el <a href="${EDITOR_ER}" target="_blank">Editor E-R</a>, guardado en
-      <a href="${REPO}/blob/main/modelo/modelo-er.json" target="_blank">GitHub</a> y es el mismo que las tablas de Supabase que usa esta app.
-      Clave primaria <u>subrayada</u>, clave foránea <span style="color:var(--bad)">en rojo</span>.</p>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px">
-      ${m.entidades.map(e => `<div style="border:2px solid var(--rojo);border-radius:4px;padding:10px">
-        <b>${esc(e.nombre)}</b> ${enBD(e.nombre)?'<span class="tag">✓ tabla en Supabase</span>':''}
-        <ul style="margin:6px 0 0;padding-left:18px;font-family:ui-monospace,monospace;font-size:13px">${attrs(e)}</ul></div>`).join("")}
-    </div></div>
-  <div class="card"><h2>Correspondencias</h2><div class="scroll"><table>
-    <tr><th>Correspondencia</th><th>Une</th><th>Tipo</th><th>Atributos</th><th>¿Tabla propia?</th></tr>
-    ${m.correspondencias.map(r => { const c = r.conexiones;
-      return `<tr><td><b>${esc(r.nombre)}</b></td>
-        <td>${c.map(x => `${esc(nomE(x.entidad))} <span class="muted">(${x.cardinalidad}${x.obligatoria?", obligatoria":", opcional"})</span>`).join(" — ")}</td>
-        <td>${c.map(x => x.cardinalidad).join(":")}</td>
-        <td><ul style="margin:0;padding-left:18px;font-family:ui-monospace,monospace;font-size:13px">${attrs(r)}</ul></td>
-        <td>${r.atributos.length ? (enBD(r.nombre)?'<span class="tag">✓ tabla en Supabase</span>':'sí') : '<span class="muted">no (clave foránea en la entidad N)</span>'}</td></tr>`; }).join("")}
-  </table></div></div>`;
-}
-
-/* =====================================================================
    JUGADORES
    ===================================================================== */
 function vJugadores(){
@@ -1097,7 +1084,7 @@ function vZona(){
       </table></div><p class="muted">Pulsa un jugador para ver su app.</p></div></div>
     <div class="movil">
       <div class="mtop"><img src="img/logo-rojo.png" width="36" height="36" alt="">
-        <div><b>QUINTO DATO</b><small>5 CORUÑA FUTBOL SALA</small></div><span class="mtemp">26/27</span>${esJugador() ? `<button class="mchip" onclick="sb.auth.signOut()">Salir</button>` : `<span class="mcat">Infantil A</span>`}</div>
+        <div><b>QUINTO DATO</b><small>5 CORUÑA FUTBOL SALA</small></div><span class="mtemp">26/27</span>${esJugador() ? `<button class="mchip" onclick="irA('presentacion')">Info</button><button class="mchip" onclick="sb.auth.signOut()">Salir</button>` : `<span class="mcat">Infantil A</span>`}</div>
       <div class="mcuerpo">${cuerpo}<p class="mpie">QUINTO DATO · Acceso privado</p></div>
       <nav class="mnav">${ZTABS.map(([k, t, d]) => `<button class="${!ZJ.form && ZJ.tab === k ? "on" : ""}" onclick="ZJ.tab='${k}';ZJ.form=null;render();document.querySelector('.mcuerpo').scrollTop=0">${icono(d)}<span>${t}</span></button>`).join("")}</nav>
     </div></div>`;
@@ -1260,16 +1247,19 @@ async function leerMensaje(id){ const r = await sb.from("mensaje").update({ leid
    Las fotos están en un almacén privado de Supabase: solo se ven con sesión iniciada.
    ===================================================================== */
 async function cargarFotos(){
-  D.fotos = {}; D.fotoEquipo = null;
+  D.fotos = {}; D.fotoEquipo = null; D.galeria = [];
   if (!user) return;
   const paths = D.jugador.map(j => j.foto).filter(Boolean);
   const eq = await sb.storage.from("fotos").list("", { search: "equipo" });
   const fe = (eq.data || []).find(f => f.name.startsWith("equipo"));
   if (fe) paths.push(fe.name);
+  const gal = ((await sb.storage.from("fotos").list("presentacion", { sortBy: { column: "name", order: "asc" } })).data || []).filter(f => f.name.endsWith(".jpg")).map(f => "presentacion/" + f.name);
+  paths.push(...gal);
   if (!paths.length) return;
   const r = await sb.storage.from("fotos").createSignedUrls(paths, 3600);
   (r.data || []).forEach(x => { if (x.signedUrl) D.fotos[x.path] = x.signedUrl; });
   if (fe) D.fotoEquipo = D.fotos[fe.name] || null;
+  D.galeria = [...(D.fotoEquipo ? [[D.fotoEquipo, "Infantil A 26/27"]] : []), ...gal.filter(p => D.fotos[p]).map(p => [D.fotos[p], "5 Coruña FS"])];
 }
 const avatar = (j, cls = "mavatar") => D.fotos?.[j.foto] ? `<img class="${cls} foto" src="${D.fotos[j.foto]}" alt="Foto de ${esc(j.nombre)}">` : `<span class="${cls}">${esc(j.dorsal ?? siglas(nombre(j)))}</span>`;
 
@@ -1341,6 +1331,78 @@ async function subirFoto(jid, file){
       const u = await sb.from("jugador").update({ foto: path }).eq("id", jid); if (u.error) throw u.error;
       if (ant) await sb.storage.from("fotos").remove([ant]); }
     toast("Foto guardada"); await cargar(); render();
+  } catch (e) { toast("No se pudo subir: " + e.message); }
+}
+
+/* =====================================================================
+   PRESENTACIÓN — primera pestaña: qué es Quinto Dato y qué puede hacer cada perfil
+   ===================================================================== */
+const REPO_URL = "https://github.com/AlexandreFerreira-bot/APP-5C";
+let hayVideo = null;
+async function comprobarVideo(){
+  if (hayVideo !== null) return;
+  try { hayVideo = (await fetch("video/presentacion.mp4", { method: "HEAD" })).ok; } catch { hayVideo = false; }
+  if (tab === "presentacion") render();
+}
+const FUNC_ENT = [
+  ["Planificar", "Ve el estado de cada jugador (wellness, RPE, minutos) y monta el entreno con tareas recomendadas según el objetivo."],
+  ["Liga y clasificación", "Mete los resultados de las 26 jornadas y la clasificación se calcula sola."],
+  ["Partidos y entrenos", "Crea las sesiones, sus tareas y quién participa."],
+  ["Wellness, RPE y datos físicos", "Registra o revisa los datos de cada jugador en cada partido y entreno."],
+  ["Mensajes", "Lee lo que te escriben los jugadores."],
+  ["Jugadores", "Plantilla, estadísticas, fotos y los accesos de cada jugador."]];
+const FUNC_JUG = [
+  ["Inicio", "Tu carga de los últimos 7 días, el próximo partido y tu último registro."],
+  ["Wellness y RPE", "Cuentas cómo te encuentras cada día y cuánto te costó cada sesión, en segundos."],
+  ["Temporada", "Tus partidos, goles, tarjetas, minutos y asistencia a entrenos."],
+  ["Progreso", "Gráficas de tu carga y de tu wellness, con todo tu historial."],
+  ["Mensajes", "Escribes al entrenador, por ejemplo si te has hecho daño."],
+  ["Perfil", "Tus datos y el cambio de contraseña."]];
+const PASOS = [["El jugador rellena", "Wellness por la mañana y RPE después de entrenar o jugar, desde su móvil."],
+  ["Se guarda en la base de datos", "Todo queda en Supabase, con acceso solo para quien tiene cuenta."],
+  ["El entrenador lo ve", "Cada jugador sale con su semáforo de disponibilidad y su carga."],
+  ["Se planifica", "El siguiente entreno se ajusta a cómo está el equipo."]];
+function vPresentacion(){
+  comprobarVideo();
+  const galeria = [["img/pabellon.jpg", "Partido en el pabellón"], ["img/sede.jpg", "La Pizarra, la sede del club"], ...(D.galeria || [])];
+  const ent = esEntrenador();
+  $("#app").innerHTML = `
+  <section class="pr-hero">
+    <img src="img/logo-blanco.png" alt="" class="pr-logo">
+    <div><h2>Quinto Dato</h2>
+      <p>La app del Infantil A del 5 Coruña Fútbol Sala para planificar entrenos y partidos con los datos de cada jugador: cómo se encuentra, cuánto se esfuerza y cuánto juega.</p>
+      <button class="btn pr-cta" onclick="irA('${esJugador() ? "zona" : "planificar"}')">${esJugador() ? "Ir a mi app" : "Empezar a planificar"}</button></div>
+  </section>
+
+  <section class="pr-video card">
+    ${hayVideo ? `<video controls preload="metadata" poster="img/pabellon.jpg" src="video/presentacion.mp4"></video>`
+      : `<div class="pr-novideo"><img src="img/logo-rojo.png" alt=""><div><h3>Vídeo de presentación</h3><p class="muted">${hayVideo === null ? "Comprobando…" : "Aquí irá el vídeo que explica la app. Todavía no está subido."}</p></div></div>`}
+  </section>
+
+  <section class="card"><h2>Cómo funciona</h2>
+    <ol class="pr-pasos">${PASOS.map(([t, d]) => `<li><b>${t}</b><span>${d}</span></li>`).join("")}</ol></section>
+
+  <section class="pr-dos">
+    <div class="card ${ent ? "pr-tuyo" : ""}"><h2>Entrenador</h2>${ent ? `<p class="pr-eres">Este es tu perfil</p>` : ""}
+      ${FUNC_ENT.map(([t, d]) => `<p class="pr-f"><b>${t}</b>${d}</p>`).join("")}</div>
+    <div class="card ${esJugador() ? "pr-tuyo" : ""}"><h2>Jugador</h2>${esJugador() ? `<p class="pr-eres">Este es tu perfil</p>` : ""}
+      ${FUNC_JUG.map(([t, d]) => `<p class="pr-f"><b>${t}</b>${d}</p>`).join("")}</div>
+  </section>
+
+  <section class="card"><h2>El club</h2>
+    <div class="pr-gal">${galeria.map(([src, alt]) => `<figure><img src="${src}" alt="${esc(alt)}" loading="lazy"><figcaption>${esc(alt)}</figcaption></figure>`).join("")}</div>
+    ${ent ? `<p class="row" style="margin-top:12px;align-items:center"><label class="btn ghost small" style="cursor:pointer">Añadir foto a la presentación<input type="file" accept="image/*" hidden onchange="subirFotoGaleria(this.files[0])"></label>
+      <span class="muted">Se guardan en privado: solo las ve quien entra con su cuenta.</span></p>` : ""}</section>
+
+  <section class="card pr-cred"><h2>Quién la ha hecho</h2>
+    <p>Proyecto de la asignatura <b>Tecnología en la Actividad Física y el Deporte</b> (CAFyD, Universidade da Coruña) para el 5 Coruña Fútbol Sala.</p>
+    <p class="muted">Hecha con Claude. El código está en <a href="${REPO_URL}" target="_blank" rel="noopener">GitHub</a>, la web se publica con GitHub Pages y los datos se guardan en Supabase.</p></section>`;
+}
+async function subirFotoGaleria(file){
+  if (!file) return;
+  try { const blob = await reducir(file, 1400);
+    const r = await sb.storage.from("fotos").upload(`presentacion/${Date.now()}.jpg`, blob, { contentType: "image/jpeg" });
+    if (r.error) throw r.error; toast("Foto añadida"); await cargar(); render();
   } catch (e) { toast("No se pudo subir: " + e.message); }
 }
 
