@@ -85,3 +85,18 @@ function modal(html){
 }
 const youtubeId = u => (u || "").match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/)?.[1];
 const enlaceSeguro = u => /^https?:\/\//i.test(u || "") ? u : "";
+
+/* ---------- Contraseñas ocultas ---------- */
+// Botón de ojo para ver u ocultar lo escrito en un campo de contraseña
+const ojo = () => `<button type="button" class="ojo" aria-label="Mostrar u ocultar la contraseña" onclick="verClave(this)">${icono("M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z")}</button>`;
+function verClave(b){ const i = b.previousElementSibling; i.type = i.type === "password" ? "text" : "password"; b.classList.toggle("on", i.type === "text"); }
+// En la ventana de "Acceso guardado" la contraseña sale tapada hasta pulsar "Mostrar"
+function ponerClaveDlg(pw){
+  const el = document.querySelector("#credDlg .cpas"), b = document.querySelector("#credDlg .cver");
+  el.dataset.clave = pw || ""; el.textContent = pw ? "••••••••" : "(la de antes, sin cambios)";
+  b.hidden = !pw; b.textContent = "Mostrar";
+}
+function verClaveDlg(){
+  const el = document.querySelector("#credDlg .cpas"), b = document.querySelector("#credDlg .cver"), ver = b.textContent === "Mostrar";
+  el.textContent = ver ? el.dataset.clave : "••••••••"; b.textContent = ver ? "Ocultar" : "Mostrar";
+}

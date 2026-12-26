@@ -73,7 +73,7 @@ function ctAcceso(c){
   if (p && p.usuario === "entrenador") return `<div class="ctacc"><div><b>Acceso a la app</b> <span class="pill g">Tiene acceso</span></div><small class="muted">Entra con su correo (cuenta principal del entrenador).</small></div>`;
   return `<div class="ctacc"><div><b>Acceso a la app</b> ${p ? `<span class="pill g">Tiene acceso</span>` : `<span class="pill x">Sin acceso</span>`}${yo ? ` <span class="pill y">Eres tú</span>` : ""}</div>
     <div class="ctaccf"><input id="ctU${c.id}" maxlength="30" autocomplete="off" placeholder="Usuario" value="${esc(p?.usuario || sug)}" aria-label="Usuario">
-      <input id="ctP${c.id}" maxlength="64" autocomplete="new-password" placeholder="${p ? "Nueva contraseña (vacío = la misma)" : "Contraseña (vacío = una al azar)"}" aria-label="Contraseña"></div>
+      <span class="clave"><input id="ctP${c.id}" type="password" maxlength="64" autocomplete="new-password" placeholder="${p ? "Nueva (vacío = la misma)" : "Contraseña (vacío = al azar)"}" aria-label="Contraseña">${ojo()}</span></div>
     <div class="row"><button class="btn small" onclick="darAccesoCT(${c.id})">${p ? "Guardar acceso" : "Crear acceso"}</button>${p && !yo ? `<button class="btn small ghost" onclick="quitarAccesoCT(${c.id})">Quitar acceso</button>` : ""}</div>
     <small class="muted">Entra con este usuario y tiene los mismos permisos que el entrenador.</small></div>`;
 }
@@ -86,7 +86,7 @@ async function darAccesoCT(id){
   const msg = data?.error || (error && (await error.context?.json?.().catch(() => null))?.error) || error?.message;
   if (msg || !data?.ok) return toast("No se pudo: " + (msg || "error"));
   const c = D.cuerpo_tecnico.find(x => x.id === id);
-  $("#credDlg .cnom").textContent = `${c.nombre} ${c.apellidos || ""}`; $("#credDlg .cusr").textContent = data.usuario; $("#credDlg .cpas").textContent = password || "(la de antes, sin cambios)";
+  $("#credDlg .cnom").textContent = `${c.nombre} ${c.apellidos || ""}`; $("#credDlg .cusr").textContent = data.usuario; ponerClaveDlg(password);
   credDlg.showModal(); await cargar(); render();
 }
 async function quitarAccesoCT(id){

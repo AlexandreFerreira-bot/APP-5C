@@ -877,7 +877,7 @@ function cardAccesos(){
         <td><label class="subefoto" title="Cambiar foto">${avatar(j, "avj")}<input type="file" accept="image/*" hidden onchange="subirFoto(${j.id}, this.files[0])"></label></td>
         <td><span class="dor">${j.dorsal ?? ""}</span>${esc(nombre(j))}</td>
         <td><input id="usr${j.id}" value="${esc(p?.usuario || usuarioSug(j))}" style="width:140px" autocapitalize="none" aria-label="Usuario de ${esc(j.nombre)}"></td>
-        <td><input id="pwd${j.id}" type="text" placeholder="${p ? "Nueva (opcional)" : "Mín. 8 caracteres"}" style="width:150px" autocomplete="off" aria-label="Contraseña de ${esc(j.nombre)}"></td>
+        <td><span class="clave"><input id="pwd${j.id}" type="password" placeholder="${p ? "Nueva (opcional)" : "Mín. 8 caracteres"}" style="width:150px" autocomplete="new-password" aria-label="Contraseña de ${esc(j.nombre)}">${ojo()}</span></td>
         <td>${p ? `<span class="pill g">Con acceso</span>` : `<span class="pill x">Sin acceso</span>`}</td>
         <td style="white-space:nowrap"><button class="btn small" onclick="darAcceso(${j.id})">${p ? "Guardar cambios" : "Crear acceso"}</button>
           ${p ? `<button class="btn small ghost" onclick="quitarAcceso(${j.id})">Quitar</button>` : ""}</td></tr>`; }).join("")}
@@ -895,7 +895,7 @@ async function darAcceso(jid){
   const msg = data?.error || (error && (await error.context?.json?.().catch(() => null))?.error) || error?.message;
   if (msg || !data?.ok) return toast("No se pudo: " + (msg || "error"));
   const j = D.jugador.find(x => x.id === jid);
-  $("#credDlg .cnom").textContent = nombre(j); $("#credDlg .cusr").textContent = data.usuario; $("#credDlg .cpas").textContent = password || "(la de antes, sin cambios)";
+  $("#credDlg .cnom").textContent = nombre(j); $("#credDlg .cusr").textContent = data.usuario; ponerClaveDlg(password);
   credDlg.showModal(); await cargar(); render();
 }
 async function quitarAcceso(jid){

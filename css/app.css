@@ -399,3 +399,5 @@
   .otclas{margin-top:12px} .otclas h3{margin:0}
   .ctacc{border-top:1px solid #EEE;padding-top:10px;display:flex;flex-direction:column;gap:7px;font-size:14px}
   .ctaccf{display:grid;grid-template-columns:1fr 1fr;gap:8px} .ctaccf input{min-width:0}
+  .clave{position:relative;display:inline-flex;align-items:center;min-width:0} .clave input{padding-right:34px;width:100%}
+  .ojo{position:absolute;right:4px;background:none;border:0;padding:4px;color:#8A8587;cursor:pointer;display:grid;place-items:center} .ojo.on{color:var(--rojo)}
