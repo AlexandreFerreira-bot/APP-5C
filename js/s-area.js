@@ -2,16 +2,18 @@
    ÁREA ENTRENADOR — modelo de juego, análisis de vídeo, tareas, partidos.
    Solo lo ve el entrenador (también en la base de datos).
    ===================================================================== */
-let arTab = "modelo", arEdit = null;
+let arTab = "cuerpo", arEdit = null, ctEdit = null;
 const AR_TIPOS = [["modelo", "Modelo de juego", "Principios, sistema, fases del juego y comportamientos que quieres ver."], ["video", "Análisis de vídeo", "Enlaces a vídeos con tus notas: propios, rivales o de referencia."],
   ["tarea", "Tareas", "Tu banco de tareas con dibujo, fase y categoría, y tus ideas de ejercicios."], ["partido", "Partidos", "Notas de cada partido: qué funcionó, qué no, qué trabajar."], ["otro", "Otros", "Cualquier otra cosa que quieras guardar."]];
 function vArea(){
   if (!esEntrenador()) { $("#app").innerHTML = `<div class="card"><p class="muted">Este apartado es solo del entrenador.</p></div>`; return; }
+  $("#app").className = "fondo-pizarra";
+  if (arTab === "cuerpo") { $("#app").innerHTML = `${cabApartado("Área del entrenador", "Tu espacio privado: nadie más lo ve.")}${subtabs(AR_PESTANAS(), arTab, "arIr")}${arCuerpo()}`; return; }
   const [, titulo, desc] = AR_TIPOS.find(x => x[0] === arTab);
   const notas = D.nota_entrenador.filter(n => n.tipo === arTab).sort((a, b) => b.fecha.localeCompare(a.fecha));
   $("#app").className = "fondo-pizarra";
   $("#app").innerHTML = `${cabApartado("Área del entrenador", "Tu espacio privado: nadie más lo ve.")}
-    ${subtabs(AR_TIPOS.map(([k, t]) => [k, t]), arTab, "arIr")}
+    ${subtabs(AR_PESTANAS(), arTab, "arIr")}
     ${arTab === "tarea" ? arTareas() : ""}
     <section class="card pz"><div class="hrow"><h2>${titulo}</h2><button class="btn small" onclick="arEdit={};render()">Añadir</button></div><p class="muted">${desc}</p>
       ${arEdit ? arForm() : ""}
@@ -20,7 +22,67 @@ function vArea(){
         ${n.contenido ? `<p class="ntxt">${esc(n.contenido)}</p>` : ""}
         <div class="row"><button class="btn small ghost" onclick="arEdit=D.nota_entrenador.find(x=>x.id===${n.id});render()">Editar</button><button class="btn small ghost" onclick="borrarNota(${n.id})">Borrar</button></div></article>`; }).join("") || (arEdit ? "" : `<p class="muted">Todavía no has guardado nada aquí.</p>`)}</div></section>`;
 }
-function arIr(k){ arTab = k; arEdit = null; render(); }
+function arIr(k){ arTab = k; arEdit = null; ctEdit = null; render(); }
+const AR_PESTANAS = () => [["cuerpo", "Cuerpo técnico"], ...AR_TIPOS.map(([k, t]) => [k, t])];
+
+/* ---------- Cuerpo técnico ---------- */
+const CT_CARGOS = ["Primer entrenador", "Segundo entrenador", "Preparador físico", "Entrenador de porteros", "Delegado", "Fisioterapeuta", "Analista", "Otro"];
+const CT_CAMPOS = [["titulacion", "Titulaciones y cursos"], ["formacion", "Estudios"], ["experiencia", "Experiencia"], ["notas", "Notas"]];
+function arCuerpo(){
+  const lista = (D.cuerpo_tecnico || []).slice().sort((a, b) => (CT_CARGOS.indexOf(a.cargo) + 99 * (CT_CARGOS.indexOf(a.cargo) < 0)) - (CT_CARGOS.indexOf(b.cargo) + 99 * (CT_CARGOS.indexOf(b.cargo) < 0)) || a.id - b.id);
+  return `<section class="card pz"><div class="hrow"><h2>Cuerpo técnico</h2><button class="btn small" onclick="ctEdit={};render()">Añadir miembro</button></div>
+    <p class="muted">Las personas que llevan el Infantil A: cargo, titulaciones, experiencia y contacto.</p>
+    ${ctEdit ? ctForm() : ""}
+    <div class="ctgrid">${lista.map(c => { const f = c.foto && D.fotos[c.foto];
+      return `<article class="ctcard">
+        <div class="ctcab">${f ? `<img src="${f}" alt="">` : `<div class="ctini">${esc((c.nombre[0] || "") + ((c.apellidos || "")[0] || ""))}</div>`}
+          <div><small>${esc(c.cargo)}</small><h3>${esc(c.nombre)} ${esc(c.apellidos || "")}</h3>
+          ${c.telefono || c.email ? `<p class="muted">${[c.telefono, c.email].filter(Boolean).map(esc).join(" · ")}</p>` : ""}</div></div>
+        ${CT_CAMPOS.filter(([k]) => c[k]).map(([k, t]) => `<p class="ctdato"><b>${t}</b>${esc(c[k])}</p>`).join("")}
+        <div class="row"><button class="btn small ghost" onclick="ctEdit=D.cuerpo_tecnico.find(x=>x.id===${c.id});render()">Editar</button>
+          <label class="btn small ghost">Cambiar foto<input type="file" accept="image/*" hidden onchange="subirFotoCT(${c.id}, this.files[0])"></label>
+          <button class="btn small ghost" onclick="borrarCT(${c.id})">Borrar</button></div></article>`; }).join("") ||
+      (ctEdit ? "" : `<p class="muted">Todavía no hay nadie. Pulsa "Añadir miembro" y empieza por ti.</p>`)}</div></section>`;
+}
+function ctForm(){
+  const c = ctEdit, cargo = c.cargo || "Primer entrenador";
+  return `<div class="nform"><div class="grid3" style="margin-bottom:10px">
+    <label>Nombre<input id="ctNom" maxlength="60" value="${esc(c.nombre || "")}"></label>
+    <label>Apellidos<input id="ctApe" maxlength="80" value="${esc(c.apellidos || "")}"></label>
+    <label>Cargo<select id="ctCar">${[...new Set([...CT_CARGOS, cargo])].map(x => `<option ${x === cargo ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>
+    <label>Fecha de nacimiento<input id="ctNac" type="date" value="${c.fecha_nacimiento || ""}"></label>
+    <label>Teléfono<input id="ctTel" type="tel" maxlength="20" value="${esc(c.telefono || "")}"></label>
+    <label>Correo<input id="ctMail" type="email" maxlength="120" value="${esc(c.email || "")}"></label></div>
+    ${CT_CAMPOS.map(([k, t]) => `<label class="full">${t}<textarea id="ct_${k}" rows="3" maxlength="2000">${esc(c[k] || "")}</textarea></label>`).join("")}
+    <div class="row"><button class="btn" onclick="guardarCT()">Guardar</button><button class="btn ghost" onclick="ctEdit=null;render()">Cancelar</button></div></div>`;
+}
+async function guardarCT(){
+  const v = id => $(id).value.trim() || null;
+  const fila = { nombre: v("#ctNom"), apellidos: v("#ctApe"), cargo: $("#ctCar").value, fecha_nacimiento: v("#ctNac"), telefono: v("#ctTel"), email: v("#ctMail") };
+  CT_CAMPOS.forEach(([k]) => fila[k] = v("#ct_" + k));
+  if (!fila.nombre) return toast("Pon el nombre");
+  const r = ctEdit.id ? await sb.from("cuerpo_tecnico").update(fila).eq("id", ctEdit.id) : await sb.from("cuerpo_tecnico").insert(fila);
+  if (r.error) return toast("No se pudo guardar: " + r.error.message);
+  ctEdit = null; toast("Guardado"); await cargar(); render();
+}
+async function borrarCT(id){
+  if (!confirm("¿Borrar a esta persona del cuerpo técnico?")) return;
+  const c = D.cuerpo_tecnico.find(x => x.id === id);
+  const r = await sb.from("cuerpo_tecnico").delete().eq("id", id);
+  if (r.error) return toast("No se pudo borrar: " + r.error.message);
+  if (c?.foto) await sb.storage.from("fotos").remove([c.foto]);
+  toast("Borrado"); await cargar(); render();
+}
+async function subirFotoCT(id, file){
+  if (!file) return;
+  try { const blob = await reducir(file, 600), path = `cuerpo/${id}-${Date.now()}.jpg`;
+    const r = await sb.storage.from("fotos").upload(path, blob, { contentType: "image/jpeg" }); if (r.error) throw r.error;
+    const ant = D.cuerpo_tecnico.find(x => x.id === id)?.foto;
+    const u = await sb.from("cuerpo_tecnico").update({ foto: path }).eq("id", id); if (u.error) throw u.error;
+    if (ant) await sb.storage.from("fotos").remove([ant]);
+    toast("Foto guardada"); await cargar(); render();
+  } catch (e) { toast("No se pudo subir: " + e.message); }
+}
 function arForm(){
   const n = arEdit;
   return `<div class="nform"><label class="full">Título<input id="arTit" value="${esc(n.titulo || "")}"></label>

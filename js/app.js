@@ -86,6 +86,7 @@ async function cargar(){
   D.yo = user ? (await sb.from("perfil").select("*").eq("user_id", user.id).maybeSingle()).data : null;
   D.perfiles = user ? ((await sb.from("perfil").select("*")).data || []) : [];
   D.nota_entrenador = D.yo?.rol === "entrenador" ? ((await sb.from("nota_entrenador").select("*")).data || []) : [];
+  D.cuerpo_tecnico = D.yo?.rol === "entrenador" ? ((await sb.from("cuerpo_tecnico").select("*")).data || []) : [];
   await cargarFotos();
   // Une cada dato con su sesión a través de CONLLEVA (vista: jugador + partido/entreno + valores + _id)
   for (const k of ["wpre","rpe","fisicos"]) { const T = TABLA_DATO[k];
@@ -833,7 +834,7 @@ function nuevoJugador(){
 async function cargarFotos(){
   D.fotos = {}; D.fotoEquipo = null; D.galeria = []; D.galeriaPaths = [];
   if (!user) return;
-  const paths = [...D.jugador.map(j => j.foto), ...D.equipo.map(e => e.escudo)].filter(Boolean);
+  const paths = [...D.jugador.map(j => j.foto), ...D.equipo.map(e => e.escudo), ...(D.cuerpo_tecnico || []).map(c => c.foto)].filter(Boolean);
   const eq = await sb.storage.from("fotos").list("", { search: "equipo" });
   const fe = (eq.data || []).find(f => f.name.startsWith("equipo"));
   if (fe) paths.push(fe.name);
