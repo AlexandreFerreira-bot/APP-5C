@@ -386,3 +386,14 @@
   .ctini{display:grid;place-items:center;background:var(--rojo,#C8102E);color:#fff;font:800 26px var(--cond)}
   .ctcab small{color:var(--rojo,#C8102E);font-weight:700} .ctcab h3{margin:2px 0} .ctcab p{margin:0;font-size:13px}
   .ctdato{margin:0;font-size:14px;white-space:pre-line} .ctdato b{display:block;font-size:12px;color:#6B6668}
+  .otlista{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin-top:14px}
+  .otcard{border:1px solid #E4E1E2;border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;background:#fff}
+  .otcab{display:flex;justify-content:space-between;gap:10px;align-items:flex-start} .otcab h3{margin:6px 0 2px} .otcab small{color:#6B6668}
+  .otbadge{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;margin-right:6px;color:#fff;background:#6B6668}
+  .otbadge.cadete{background:#1F5FAD} .otbadge.seleccion_coruna{background:var(--rojo)} .otbadge.seleccion_gallega{background:#3E8FD1} .otbadge.tipo{background:#EDEBEC;color:#3A3536}
+  .otres{font:800 24px var(--cond);padding:4px 12px}
+  .otjug{display:flex;flex-wrap:wrap;gap:8px} .otj{display:inline-flex;align-items:center;gap:6px;background:#F4F2F3;border-radius:999px;padding:3px 10px 3px 3px;font-size:13px}
+  .otj .fav,.otj img{width:26px;height:26px} .otj small{color:#6B6668} .otj.conv{background:#FFF4D6}
+  .otform{margin:14px 0;display:flex;flex-direction:column;gap:12px} .otform h3{margin:4px 0 0}
+  .ottab td,.ottab th{padding:4px 6px} .ottab input[type=number]{width:70px}
+  .otclas{margin-top:12px} .otclas h3{margin:0}

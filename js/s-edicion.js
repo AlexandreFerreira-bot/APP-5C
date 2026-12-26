@@ -3,7 +3,7 @@
    datos personales, partidos y entrenos, liga y escudos, datos de jugadores
    ===================================================================== */
 let edTab = "fotos", corrTab = "stats";
-const ED_TABS = [["fotos", "Fotos y escudos"], ["jugadores", "Plantilla y accesos"], ["personales", "Datos personales"], ["otras", "Otros partidos"], ["sesiones", "Partidos y entrenos"], ["liga", "Liga y escudos"], ["corregir", "Corregir datos"]];
+const ED_TABS = [["fotos", "Fotos y escudos"], ["jugadores", "Plantilla y accesos"], ["personales", "Datos personales"], ["sesiones", "Partidos y entrenos"], ["liga", "Liga y escudos"], ["corregir", "Corregir datos"]];
 function vEdicion(){
   if (!esEntrenador()) { $("#app").innerHTML = `<div class="card"><p class="muted">Este apartado es solo del entrenador.</p></div>`; return; }
   const cab = cabApartado("Edición", "Para arreglar cualquier fallo y gestionar la app.") + subtabs(ED_TABS, edTab, "edIr");
@@ -12,7 +12,6 @@ function vEdicion(){
   else if (edTab === "liga") { vLiga(); $("#app").insertAdjacentHTML("beforeend", edEscudos()); }
   else if (edTab === "personales") $("#app").innerHTML = edPersonales();
   else if (edTab === "fotos") $("#app").innerHTML = edFotos();
-  else if (edTab === "otras") $("#app").innerHTML = edOtras();
   else if (edTab === "corregir") {
     if (corrTab === "diario") vDiario(); else vSeccion(corrTab);
     $("#app").insertAdjacentHTML("afterbegin", `<div class="banner">Los wellness y el RPE los rellenan los jugadores desde su zona. Usa esto solo para corregir un error.</div>
@@ -62,46 +61,4 @@ async function borrarFotoGaleria(p){
   if (!confirm("¿Quitar esta foto de la presentación?")) return;
   const r = await sb.storage.from("fotos").remove([p]); if (r.error) return toast(r.error.message);
   toast("Foto quitada"); await cargar(); render();
-}
-
-/* ---------- Otros partidos: con cadetes o selecciones, fuera del Infantil A ---------- */
-const TIPO_OTRA = { cadete: "Cadetes", seleccion_coruna: "Selección coruñesa", seleccion_gallega: "Selección gallega" };
-let otraEdit = null;
-function edOtras(){
-  const o = D.otra_convocatoria.find(x => x.id === otraEdit) || {};
-  const lista = D.otra_convocatoria.slice().sort((a, b) => b.fecha.localeCompare(a.fecha));
-  return `<section class="card"><h2>${o.id ? "Editar" : "Añadir"} partido o convocatoria</h2>
-    <p class="muted">Partidos con cadetes, con la selección coruñesa o con la gallega. Si aún no ha ido, marca "Va a ir". El jugador rellena su wellness pre y su RPE desde su zona.</p>
-    <div class="grid3">
-      <label>Jugador<select id="ocJ">${D.jugador.map(j => `<option value="${j.id}" ${o.jugador_id === j.id ? "selected" : ""}>${esc(nombre(j))}</option>`).join("")}</select></label>
-      <label>Con quién<select id="ocT">${Object.entries(TIPO_OTRA).map(([k, t]) => `<option value="${k}" ${o.tipo === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>
-      <label>Estado<select id="ocE"><option value="jugado">Ya jugó</option><option value="convocado" ${o.estado === "convocado" ? "selected" : ""}>Va a ir</option></select></label>
-      <label>Fecha<input id="ocF" type="date" value="${o.fecha || hoyL()}"></label>
-      <label>Rival, torneo o concentración<input id="ocEv" maxlength="120" value="${esc(o.evento || "")}"></label>
-      <label>Minutos<input id="ocM" type="number" min="0" max="200" inputmode="numeric" value="${o.minutos ?? ""}"></label>
-      <label>Goles<input id="ocG" type="number" min="0" max="30" inputmode="numeric" value="${o.goles ?? ""}"></label>
-      <label style="grid-column:span 2">Notas<input id="ocN" maxlength="300" value="${esc(o.notas || "")}"></label>
-    </div>
-    <p><button class="btn" onclick="guardarOtra()">${o.id ? "Guardar cambios" : "Añadir"}</button> ${o.id ? `<button class="btn ghost" onclick="otraEdit=null;render()">Cancelar</button>` : ""}</p></section>
-    <section class="card"><h2>Registradas (${lista.length})</h2><div class="scroll"><table>
-      <thead><tr><th>Fecha</th><th>Jugador</th><th>Con quién</th><th>Rival / evento</th><th>Estado</th><th class="n">Min</th><th class="n">Goles</th><th>Pre</th><th>RPE</th><th></th></tr></thead>
-      <tbody>${lista.map(x => `<tr><td>${fCorta(x.fecha)}</td><td>${esc(D.jugador.find(j => j.id === x.jugador_id) ? nombre(D.jugador.find(j => j.id === x.jugador_id)) : "–")}</td><td>${TIPO_OTRA[x.tipo]}</td><td>${esc(x.evento || "–")}</td>
-        <td>${x.estado === "convocado" ? `<span class="pill y">Va a ir</span>` : `<span class="pill g">Jugó</span>`}</td><td class="n">${x.minutos ?? "–"}</td><td class="n">${x.goles ?? "–"}</td>
-        ${(w => `<td><span class="pill ${w?.cansancio != null ? "g" : "x"}">${w?.cansancio != null ? "✓" : "–"}</span></td><td><span class="pill ${w?.esfuerzo_percibido != null ? "g" : "x"}">${w?.esfuerzo_percibido ?? "–"}</span></td>`)((D.wellness_otro || []).find(y => y.otra_convocatoria_id === x.id))}
-        <td><button class="btn small ghost" onclick="otraEdit=${x.id};render()">Editar</button> <button class="btn small ghost" onclick="borrarOtra(${x.id})">Borrar</button></td></tr>`).join("") || `<tr><td colspan="10" class="muted">Todavía no hay ninguna.</td></tr>`}</tbody></table></div></section>`;
-}
-async function guardarOtra(){
-  const num = id => $(id).value === "" ? null : +$(id).value;
-  const fila = { jugador_id: +$("#ocJ").value, tipo: $("#ocT").value, estado: $("#ocE").value, fecha: $("#ocF").value, evento: $("#ocEv").value.trim() || null, minutos: num("#ocM"), goles: num("#ocG"), notas: $("#ocN").value.trim() || null };
-  if (!fila.fecha) return toast("Pon la fecha");
-  if (fila.minutos != null && (fila.minutos < 0 || fila.minutos > 200)) return toast("Minutos entre 0 y 200");
-  const r = otraEdit ? await sb.from("otra_convocatoria").update(fila).eq("id", otraEdit) : await sb.from("otra_convocatoria").insert(fila);
-  if (r.error) return toast("No se pudo guardar: " + r.error.message);
-  otraEdit = null; toast("Guardado"); await cargar(); render();
-}
-async function borrarOtra(id){
-  if (!confirm("¿Borrar este registro?")) return;
-  const r = await sb.from("otra_convocatoria").delete().eq("id", id);
-  if (r.error) return toast("No se pudo borrar: " + r.error.message);
-  toast("Borrado"); await cargar(); render();
 }

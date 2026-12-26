@@ -10,9 +10,9 @@ function formaEquipo(id, n = 5){
 function vCompeticion(){
   const J = ultimaJornadaJugada();
   $("#app").className = "fondo-arena";
-  const cuerpo = { clasificacion: cClasificacion, resultados: cResultados, goleadores: cGoleadores, equipo: cEquipo }[compTab](J);
-  $("#app").innerHTML = `${cabApartado("Competición", `Preferente Futgal · Grupo 1 · Jornada ${J} de ${JORNADAS}`, esEntrenador() ? `<button class="btn ghost small claro" onclick="edTab='liga';irA('edicion')">Meter resultados</button>` : "")}
-    ${subtabs([["clasificacion", "Clasificación"], ["resultados", "Resultados"], ["goleadores", "Goleadores"], ["equipo", "Nuestro equipo"]], compTab, "compIr")}
+  const cuerpo = { clasificacion: cClasificacion, resultados: cResultados, goleadores: cGoleadores, equipo: cEquipo, otros: cOtros }[compTab](J);
+  $("#app").innerHTML = `${cabApartado("Competición", compTab === "otros" ? "Cadetes, selección coruñesa y selección gallega" : `Preferente Futgal · Grupo 1 · Jornada ${J} de ${JORNADAS}`, esEntrenador() && compTab !== "otros" ? `<button class="btn ghost small claro" onclick="edTab='liga';irA('edicion')">Meter resultados</button>` : "")}
+    ${subtabs([["clasificacion", "Clasificación"], ["resultados", "Resultados"], ["goleadores", "Goleadores"], ["equipo", "Nuestro equipo"], ["otros", "Otros partidos y entrenos"]], compTab, "compIr")}
     ${cuerpo}`;
   if (compTab === "equipo") graficosEquipo();
 }
