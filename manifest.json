@@ -1,6 +1,6 @@
 {
-  "name": "Quinto Dato · 5 Coruña FS",
-  "short_name": "Quinto Dato",
+  "name": "5C Performance App · Quinto Dato",
+  "short_name": "5C Performance",
   "description": "Seguimiento de jugadores, liga y clasificación del 5 Coruña Fútbol Sala",
   "start_url": "./",
   "scope": "./",
@@ -10,8 +10,21 @@
   "theme_color": "#D0112B",
   "lang": "es",
   "icons": [
-    { "src": "iconos/icono-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "iconos/icono-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "iconos/icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "iconos/icono-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "iconos/icono-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "iconos/icono-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

@@ -62,7 +62,7 @@ function vLogin(){
   $("#app").innerHTML = `<div class="login">
     <form class="login-c" onsubmit="event.preventDefault();doLogin()">
       <img src="img/logo-disco.png" alt="Escudo del 5 Coruña FS" class="login-logo">
-      <h2>Quinto Dato</h2><p>5 Coruña Fútbol Sala · Infantil A</p>
+      <h2>5C Performance App</h2><p>Quinto Dato · 5 Coruña Fútbol Sala · Infantil A</p>
       <label>Usuario<input id="lgMail" autocapitalize="none" autocomplete="username" required placeholder="El que te dio el entrenador"></label>
       <label>Contraseña<input id="lgPass" type="password" autocomplete="current-password" required></label>
       <button class="btn">Entrar</button>
@@ -826,7 +826,7 @@ function nuevoJugador(){
    Las fotos están en un almacén privado de Supabase: solo se ven con sesión iniciada.
    ===================================================================== */
 async function cargarFotos(){
-  D.fotos = {}; D.fotoEquipo = null; D.galeria = [];
+  D.fotos = {}; D.fotoEquipo = null; D.galeria = []; D.galeriaPaths = [];
   if (!user) return;
   const paths = [...D.jugador.map(j => j.foto), ...D.equipo.map(e => e.escudo)].filter(Boolean);
   const eq = await sb.storage.from("fotos").list("", { search: "equipo" });
@@ -838,7 +838,8 @@ async function cargarFotos(){
   const r = await sb.storage.from("fotos").createSignedUrls(paths, 3600);
   (r.data || []).forEach(x => { if (x.signedUrl) D.fotos[x.path] = x.signedUrl; });
   if (fe) D.fotoEquipo = D.fotos[fe.name] || null;
-  D.galeria = [...(D.fotoEquipo ? [[D.fotoEquipo, "Infantil A 26/27"]] : []), ...gal.filter(p => D.fotos[p]).map(p => [D.fotos[p], "5 Coruña FS"])];
+  D.galeriaPaths = gal.filter(p => D.fotos[p]);
+  D.galeria = [...(D.fotoEquipo ? [[D.fotoEquipo, "Infantil A 26/27"]] : []), ...D.galeriaPaths.map(p => [D.fotos[p], "5 Coruña FS"])];
 }
 const avatar = (j, cls = "mavatar") => D.fotos?.[j.foto] ? `<img class="${cls} foto" src="${D.fotos[j.foto]}" alt="Foto de ${esc(j.nombre)}">` : `<span class="${cls}">${esc(j.dorsal ?? siglas(nombre(j)))}</span>`;
 
@@ -952,7 +953,7 @@ function vPresentacion(){
   $("#app").innerHTML = `
   <section class="pr-hero">
     <img src="img/logo-blanco.png" alt="" class="pr-logo">
-    <div><h2>Quinto Dato</h2>
+    <div><h2>5C Performance App</h2>
       <p>La app del Infantil A del 5 Coruña Fútbol Sala para planificar entrenos y partidos con los datos de cada jugador: cómo se encuentra, cuánto se esfuerza y cuánto juega.</p>
       <button class="btn pr-cta" onclick="irA('${esJugador() ? "zona" : "planificar"}')">${esJugador() ? "Ir a mi zona" : "Empezar a planificar"}</button></div>
   </section>

@@ -2,8 +2,8 @@
    EDICIÓN — para corregir cualquier fallo: plantilla, accesos y fotos,
    datos personales, partidos y entrenos, liga y escudos, datos de jugadores
    ===================================================================== */
-let edTab = "jugadores", corrTab = "stats";
-const ED_TABS = [["jugadores", "Plantilla, accesos y fotos"], ["personales", "Datos personales"], ["sesiones", "Partidos y entrenos"], ["liga", "Liga y escudos"], ["corregir", "Corregir datos"]];
+let edTab = "fotos", corrTab = "stats";
+const ED_TABS = [["fotos", "Fotos y escudos"], ["jugadores", "Plantilla y accesos"], ["personales", "Datos personales"], ["sesiones", "Partidos y entrenos"], ["liga", "Liga y escudos"], ["corregir", "Corregir datos"]];
 function vEdicion(){
   if (!esEntrenador()) { $("#app").innerHTML = `<div class="card"><p class="muted">Este apartado es solo del entrenador.</p></div>`; return; }
   const cab = cabApartado("Edición", "Para arreglar cualquier fallo y gestionar la app.") + subtabs(ED_TABS, edTab, "edIr");
@@ -11,6 +11,7 @@ function vEdicion(){
   else if (edTab === "sesiones") vSesiones();
   else if (edTab === "liga") { vLiga(); $("#app").insertAdjacentHTML("beforeend", edEscudos()); }
   else if (edTab === "personales") $("#app").innerHTML = edPersonales();
+  else if (edTab === "fotos") $("#app").innerHTML = edFotos();
   else if (edTab === "corregir") {
     if (corrTab === "diario") vDiario(); else vSeccion(corrTab);
     $("#app").insertAdjacentHTML("afterbegin", `<div class="banner">Los wellness y el RPE los rellenan los jugadores desde su zona. Usa esto solo para corregir un error.</div>
@@ -42,4 +43,22 @@ async function subirEscudo(id, file){
     if (ant) await sb.storage.from("fotos").remove([ant]);
     toast("Escudo guardado"); await cargar(); render();
   } catch (e) { toast("No se pudo subir: " + e.message); }
+}
+
+// Todas las fotos en un sitio: foto del equipo, foto de cada jugador, escudos y fotos de la presentación
+function edFotos(){
+  return `<section class="card"><h2>Foto del equipo</h2><p class="muted">Sale entera en el inicio de cada jugador y en la Presentación.</p>
+      <div class="row" style="align-items:center">${D.fotoEquipo ? `<img src="${D.fotoEquipo}" alt="Foto del equipo" style="max-width:min(100%,420px);border-radius:10px">` : `<span class="muted">Todavía no hay foto del equipo.</span>`}
+      <label class="btn" style="cursor:pointer">${D.fotoEquipo ? "Cambiar foto del equipo" : "Subir foto del equipo"}<input type="file" accept="image/*" hidden onchange="subirFoto(null, this.files[0])"></label></div></section>
+    <section class="card"><h2>Fotos de los jugadores</h2><p class="muted">Pulsa en un jugador para subir o cambiar su foto de perfil.</p>
+      <div class="escudos">${D.jugador.map(j => `<label class="escsub">${avatar(j, "fav")}<span>${j.dorsal ?? ""} ${esc(j.nombre)}</span><small class="muted">${j.foto ? "Cambiar" : "Subir foto"}</small><input type="file" accept="image/*" hidden onchange="subirFoto(${j.id}, this.files[0])"></label>`).join("")}</div></section>
+    ${edEscudos()}
+    <section class="card"><h2>Fotos de la presentación</h2><p class="muted">Salen en Presentación → El club, después de las fotos fijas.</p>
+      <div class="escudos">${(D.galeriaPaths || []).map(p => `<div class="escsub"><img src="${D.fotos[p]}" alt="" style="width:100px;height:70px;object-fit:cover;border-radius:6px"><button class="btn small ghost" onclick="borrarFotoGaleria('${esc(p)}')">Quitar</button></div>`).join("") || `<span class="muted">Ninguna todavía.</span>`}</div>
+      <p><label class="btn ghost" style="cursor:pointer">Añadir foto<input type="file" accept="image/*" hidden onchange="subirFotoGaleria(this.files[0])"></label></p></section>`;
+}
+async function borrarFotoGaleria(p){
+  if (!confirm("¿Quitar esta foto de la presentación?")) return;
+  const r = await sb.storage.from("fotos").remove([p]); if (r.error) return toast(r.error.message);
+  toast("Foto quitada"); await cargar(); render();
 }
